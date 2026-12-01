@@ -11,9 +11,8 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 var GoogleAuthController_1;
-var _a;
 import { Controller, ForbiddenException, Get, Header, HttpCode, Logger, Post, Req, Res } from '@nestjs/common';
-import { GoogleAuthService } from './google-auth.service';
+import { GoogleAuthService } from './google-auth.service.js';
 function saveSession(session) {
     return new Promise((resolve, reject) => {
         session.save(error => error ? reject(error) : resolve());
@@ -116,7 +115,7 @@ __decorate([
 ], GoogleAuthController.prototype, "logout", null);
 GoogleAuthController = GoogleAuthController_1 = __decorate([
     Controller('auth/google'),
-    __metadata("design:paramtypes", [typeof (_a = typeof GoogleAuthService !== "undefined" && GoogleAuthService) === "function" ? _a : Object])
+    __metadata("design:paramtypes", [GoogleAuthService])
 ], GoogleAuthController);
 export { GoogleAuthController };
 //# sourceMappingURL=google-auth.controller.js.map

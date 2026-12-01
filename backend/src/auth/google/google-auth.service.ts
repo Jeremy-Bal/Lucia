@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { CodeChallengeMethod, OAuth2Client, type TokenPayload } from 'google-auth-library';
 import { randomBytes } from 'node:crypto';
 
+
 interface GoogleUser {
     id: string;
     name: string | null;
@@ -24,20 +25,23 @@ interface GoogleLoginAttempt {
 
 @Injectable()
 export class GoogleAuthService {
-    private readonly clientId: string;
-    private readonly client: OAuth2Client;
-
-    constructor(private readonly config: ConfigService) {
-        this.clientId = this.config.getOrThrow<string>('GOOGLE_CLIENT_ID');
-        this.client = new OAuth2Client({
-            clientId: this.clientId,
-            clientSecret: this.config.getOrThrow<string>('GOOGLE_CLIENT_SECRET'),
-            redirectUri: this.config.getOrThrow<string>('GOOGLE_REDIRECT_URI')
+    private readonly _clientId: string;
+    private readonly _client: OAuth2Client;
+    private readonly _redirectUri: string;
+    private readonly _configService: ConfigService
+    
+    constructor() {
+        this._clientId = this._configService.getOrThrow<string>('GOOGLE_CLIENT_ID');
+        this._client = new OAuth2Client({
+            clientId: this._clientId,
+            clientSecret: this._configService.get<string>('GOOGLE_CLIENT_SECRET'),
+            redirectUri: this._configService.get<string>('GOOGLE_REDIRECT_URI')
         });
+        this._redirectUri = this._configService.get<string>('GOOGLE_REDIRECT_URI')!;
     }
 
     async startLogin() {
-        const { codeVerifier, codeChallenge } = await this.client.generateCodeVerifierAsync();
+        const { codeVerifier, codeChallenge } = await this._client.generateCodeVerifierAsync();
         const attempt: GoogleLoginAttempt = {
             state: randomBytes(32).toString('base64url'),
             nonce: randomBytes(32).toString('base64url'),
@@ -52,20 +56,20 @@ export class GoogleAuthService {
             code_challenge_method: CodeChallengeMethod.S256
         };
 
-        return { attempt, url: this.client.generateAuthUrl(options) };
+        return { attempt, url: this._client.generateAuthUrl(options) };
     }
 
     async completeLogin(code: string, attempt: GoogleLoginAttempt): Promise<GoogleUser> {
-        const { tokens } = await this.client.getToken({
+        const { tokens } = await this._client.getToken({
             code,
             codeVerifier: attempt.codeVerifier
         });
 
         if (!tokens.id_token) throw new UnauthorizedException('Missing Google ID token');
 
-        const ticket = await this.client.verifyIdToken({
+        const ticket = await this._client.verifyIdToken({
             idToken: tokens.id_token,
-            audience: this.clientId
+            audience: this._clientId
         });
         const claims: (TokenPayload & { nonce?: string }) | undefined = ticket.getPayload();
 
@@ -77,6 +81,6 @@ export class GoogleAuthService {
     }
 
     frontendUrl() {
-        return new URL(this.config.getOrThrow<string>('FRONTEND_URL'));
+        return new URL(this._configService.getOrThrow<string>('FRONTEND_URL'));
     }
 }

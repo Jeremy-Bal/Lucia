@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { GoogleAuthService } from './google-auth.service';
+import { GoogleAuthService } from './google-auth.service.js';
 export declare class GoogleAuthController {
     private readonly googleAuth;
     private readonly logger;

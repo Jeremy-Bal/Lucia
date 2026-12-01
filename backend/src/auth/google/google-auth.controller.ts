@@ -1,7 +1,7 @@
 import { Controller, ForbiddenException, Get, Header, HttpCode, Logger, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { Session } from 'express-session';
-import { GoogleAuthService } from './google-auth.service';
+import { GoogleAuthService } from './google-auth.service.js';
 
 function saveSession(session: Session) {
     return new Promise<void>((resolve, reject) => {

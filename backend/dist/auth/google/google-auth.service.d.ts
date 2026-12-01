@@ -1,4 +1,3 @@
-import { ConfigService } from '@nestjs/config';
 interface GoogleUser {
     id: string;
     name: string | null;
@@ -10,10 +9,11 @@ interface GoogleLoginAttempt {
     expiresAt: number;
 }
 export declare class GoogleAuthService {
-    private readonly config;
-    private readonly clientId;
-    private readonly client;
-    constructor(config: ConfigService);
+    private readonly _clientId;
+    private readonly _client;
+    private readonly _redirectUri;
+    private readonly _configService;
+    constructor();
     startLogin(): Promise<{
         attempt: GoogleLoginAttempt;
         url: string;
