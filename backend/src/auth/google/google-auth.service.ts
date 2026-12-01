@@ -28,9 +28,9 @@ export class GoogleAuthService {
     private readonly _clientId: string;
     private readonly _client: OAuth2Client;
     private readonly _redirectUri: string;
-    private readonly _configService: ConfigService
+    // private readonly _configService: ConfigService
 
-    constructor() {
+    constructor(private readonly _configService: ConfigService) {
         this._clientId = this._configService.getOrThrow<string>('GOOGLE_CLIENT_ID');
         this._client = new OAuth2Client({
             clientId: this._clientId,

@@ -4,8 +4,11 @@ import { GoogleAuthController } from './google-auth.controller.js';
 import { GoogleAuthService } from './google-auth.service.js';
 
 @Module({
-    imports: [ConfigModule],
+
+    imports: [
+        ConfigModule.forRoot({ envFilePath: '../.env' }),
+    ],
     controllers: [GoogleAuthController],
     providers: [GoogleAuthService]
 })
-export class GoogleAuthModule {}
+export class GoogleAuthModule { }
