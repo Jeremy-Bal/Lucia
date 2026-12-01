@@ -7,11 +7,10 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-var _a;
-import { randomBytes } from 'node:crypto';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CodeChallengeMethod, OAuth2Client } from 'google-auth-library';
+import { randomBytes } from 'node:crypto';
 let GoogleAuthService = class GoogleAuthService {
     config;
     clientId;
@@ -65,7 +64,7 @@ let GoogleAuthService = class GoogleAuthService {
 };
 GoogleAuthService = __decorate([
     Injectable(),
-    __metadata("design:paramtypes", [typeof (_a = typeof ConfigService !== "undefined" && ConfigService) === "function" ? _a : Object])
+    __metadata("design:paramtypes", [ConfigService])
 ], GoogleAuthService);
 export { GoogleAuthService };
 //# sourceMappingURL=google-auth.service.js.map

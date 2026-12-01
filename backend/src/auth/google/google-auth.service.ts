@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CodeChallengeMethod, OAuth2Client, type TokenPayload } from 'google-auth-library';
+import { randomBytes } from 'node:crypto';
 
 interface GoogleUser {
     id: string;
@@ -15,12 +15,12 @@ interface GoogleLoginAttempt {
     expiresAt: number;
 }
 
-declare module 'express-session' {
-    interface SessionData {
-        googleLoginAttempt?: GoogleLoginAttempt;
-        googleUser?: GoogleUser;
-    }
-}
+// declare module 'express-session' {
+//     interface SessionData {
+//         googleLoginAttempt?: GoogleLoginAttempt;
+//         googleUser?: GoogleUser;
+//     }
+// }
 
 @Injectable()
 export class GoogleAuthService {

@@ -9,12 +9,6 @@ interface GoogleLoginAttempt {
     codeVerifier: string;
     expiresAt: number;
 }
-declare module 'express-session' {
-    interface SessionData {
-        googleLoginAttempt?: GoogleLoginAttempt;
-        googleUser?: GoogleUser;
-    }
-}
 export declare class GoogleAuthService {
     private readonly config;
     private readonly clientId;
@@ -22,7 +16,7 @@ export declare class GoogleAuthService {
     constructor(config: ConfigService);
     startLogin(): Promise<{
         attempt: GoogleLoginAttempt;
-        url: any;
+        url: string;
     }>;
     completeLogin(code: string, attempt: GoogleLoginAttempt): Promise<GoogleUser>;
     frontendUrl(): URL;
