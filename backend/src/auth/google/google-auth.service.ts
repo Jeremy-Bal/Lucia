@@ -29,15 +29,15 @@ export class GoogleAuthService {
     private readonly _client: OAuth2Client;
     private readonly _redirectUri: string;
     private readonly _configService: ConfigService
-    
+
     constructor() {
         this._clientId = this._configService.getOrThrow<string>('GOOGLE_CLIENT_ID');
         this._client = new OAuth2Client({
             clientId: this._clientId,
-            clientSecret: this._configService.get<string>('GOOGLE_CLIENT_SECRET'),
-            redirectUri: this._configService.get<string>('GOOGLE_REDIRECT_URI')
+            clientSecret: this._configService.getOrThrow<string>('GOOGLE_CLIENT_SECRET'),
+            redirectUri: this._configService.getOrThrow<string>('GOOGLE_REDIRECT_URI')
         });
-        this._redirectUri = this._configService.get<string>('GOOGLE_REDIRECT_URI')!;
+        this._redirectUri = this._configService.getOrThrow<string>('GOOGLE_REDIRECT_URI')!;
     }
 
     async startLogin() {
