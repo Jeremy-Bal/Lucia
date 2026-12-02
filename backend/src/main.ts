@@ -1,10 +1,10 @@
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import session from 'express-session';
-import { GoogleAuthModule } from './auth/google/google-auth.module.js';
+import { AppModule } from './app.module.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(GoogleAuthModule);
+  const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
   app.use(
     session({
@@ -14,7 +14,10 @@ async function bootstrap() {
     }));
 
   app.enableCors({
-    origin: 'http://127.0.0.1:5173',
+    origin: [
+      'http://127.0.0.1:5173',
+      'https://luciayoutube.netlify.app'
+    ],
     credentials: true
   });
 
