@@ -76,7 +76,7 @@ export default function App() {
 
   return (
     <main>
-      <h1>Lucia 2.1</h1>
+      <h1>Lucia 2.2</h1>
 
       <form onSubmit={searchVideos}>
         <input
