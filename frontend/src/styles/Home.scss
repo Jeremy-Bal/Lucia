@@ -21,11 +21,11 @@
     text-align: center;
 
     h1 {
-        max-width: 20ch;
-        font-size: clamp(2.4rem, 5.5vw, 5.5rem);
-        font-weight: 600;
+        font-size: clamp(1.75rem, 3.2vw, 3rem);
+        font-family: 'Montserrat Variable', v.$font-family;
+        font-weight: 500;
         line-height: 1.05;
-        letter-spacing: -0.055em;
+        letter-spacing: normal;
         text-wrap: balance;
         text-shadow: 0 2px 18px rgb(0 0 0 / 40%);
     }
@@ -70,6 +70,22 @@
             background: v.$surface;
             font-size: 1.5rem;
             line-height: 1;
+
+            &::before {
+                content: '';
+                width: 0.5rem;
+                height: 0.5rem;
+                border-top: 2px solid currentColor;
+                border-right: 2px solid currentColor;
+            }
+
+            &:first-child::before {
+                transform: translateX(1px) rotate(-135deg);
+            }
+
+            &:last-child::before {
+                transform: translateX(-1px) rotate(45deg);
+            }
 
             &:hover:enabled {
                 background: v.$surface-hover;
@@ -131,11 +147,11 @@
     &__caption {
         display: flex;
         justify-content: space-between;
-        align-items: center;
+        align-items: flex-start;
         gap: 0.5rem;
         padding: 0.875rem;
 
-        > div {
+        >div {
             min-width: 0;
         }
 

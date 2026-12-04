@@ -11,12 +11,14 @@
 
     .wordmark {
         flex: 0 0 auto;
-        color: v.$text;
-        font-size: clamp(2rem, 3vw, 3rem);
-        font-weight: 700;
+        color: #fffaf4;
+        font-family: 'Nunito Variable', sans-serif; // ← Typo plus arrondie
+        font-size: clamp(1.5rem, 2.5vw, 2rem);
+        font-weight: 500; // ← Trait proche de la référence
         line-height: 1;
-        letter-spacing: -0.07em;
+        letter-spacing: 0.18em;
         text-decoration: none;
+        text-shadow: 0 1px 5px rgb(0 0 0 / 55%);
     }
 
     .search-form {
@@ -26,7 +28,7 @@
     }
 
     .account,
-    > [role='status'] {
+    >[role='status'] {
         margin-inline-start: auto;
     }
 }

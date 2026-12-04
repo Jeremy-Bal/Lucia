@@ -77,7 +77,7 @@ export function GoogleLogin() {
     if (loading) return <p role="status">Vérification de la session…</p>;
 
     return (
-        <div>
+        <div  className="account">
             {session?.authenticated ? (
                 <>
                     {session.user.name && <span>{session.user.name}</span>}

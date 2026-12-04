@@ -1,5 +1,5 @@
 // Typographie
-$font-family: 'DM Sans', system-ui, sans-serif;
+$font-family: 'Nunito Variable', system-ui, sans-serif;
 
 // Couleurs
 $background: #0c1522;
@@ -22,6 +22,6 @@ $radius-pill: 999px;
 $breakpoint-tablet: 60rem;
 $breakpoint-mobile: 40rem;
 
-// Images dans frontend/public/images/
-$home-background: url('/images/lucia-meadow.webp');
-$listening-background: url('/images/bg.webp');
+$scene-background: url('/home/bg.webp');
+$home-background: $scene-background;
+$listening-background: $scene-background;
