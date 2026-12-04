@@ -1,0 +1,27 @@
+// Typographie
+$font-family: 'DM Sans', system-ui, sans-serif;
+
+// Couleurs
+$background: #0c1522;
+$text: #fff3e7;
+$text-muted: #d5c9c3;
+$accent: #ffd196;
+$surface: rgb(16 24 36 / 84%);
+$surface-hover: #293747;
+$border: rgb(255 243 231 / 22%);
+
+// Dimensions
+$page-padding: clamp(1rem, 4vw, 4.5rem);
+$content-width: 100rem;
+$search-width: 36rem;
+$control-size: 2.75rem;
+$radius-card: 1rem;
+$radius-pill: 999px;
+
+// Responsive
+$breakpoint-tablet: 60rem;
+$breakpoint-mobile: 40rem;
+
+// Images dans frontend/public/images/
+$home-background: url('/images/lucia-meadow.webp');
+$listening-background: url('/images/bg.webp');

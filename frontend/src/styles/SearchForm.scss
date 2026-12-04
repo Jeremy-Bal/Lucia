@@ -1,0 +1,85 @@
+@use './variables' as v;
+
+.search-form {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.375rem 0.375rem 0.375rem 1.25rem;
+    border: 1px solid v.$border;
+    border-radius: v.$radius-pill;
+    background: v.$surface;
+
+    &:focus-within {
+        border-color: v.$accent;
+    }
+
+    input {
+        flex: 1;
+        min-width: 0;
+        padding: 0.5rem 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+
+        &::placeholder {
+            color: v.$text-muted;
+            opacity: 1;
+        }
+    }
+
+    button {
+        display: grid;
+        flex: 0 0 v.$control-size;
+        place-items: center;
+        width: v.$control-size;
+        height: v.$control-size;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: v.$accent;
+        color: v.$background;
+
+        &:disabled {
+            opacity: 0.6;
+        }
+    }
+}
+
+.search-icon {
+    position: relative;
+    flex: 0 0 1rem;
+    height: 1rem;
+    margin-inline-end: 0.125rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    color: v.$text-muted;
+
+    &::after {
+        content: '';
+        position: absolute;
+        right: -0.375rem;
+        bottom: -0.1875rem;
+        width: 0.5rem;
+        height: 2px;
+        border-radius: v.$radius-pill;
+        background: currentColor;
+        transform: rotate(45deg);
+    }
+}
+
+.search-play {
+    width: 0;
+    height: 0;
+    margin-inline-start: 0.1875rem;
+    border-block: 0.375rem solid transparent;
+    border-inline-start: 0.625rem solid currentColor;
+}
+
+@media (max-width: v.$breakpoint-mobile) {
+    .search-form {
+        gap: 0.625rem;
+        padding-inline-start: 1rem;
+    }
+}

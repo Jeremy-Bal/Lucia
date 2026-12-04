@@ -1,0 +1,41 @@
+@use './variables' as v;
+
+.app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+    isolation: isolate;
+    position: relative;
+    background-color: v.$background;
+
+    &::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-image:
+            linear-gradient(
+                180deg,
+                rgb(8 14 25 / 30%) 0%,
+                rgb(8 14 25 / 8%) 40%,
+                rgb(8 14 25 / 82%) 100%
+            ),
+            v.$home-background;
+        background-position: center;
+        background-size: cover;
+        background-repeat: no-repeat;
+    }
+
+    &--listening::before {
+        background-image:
+            linear-gradient(
+                180deg,
+                rgb(8 14 25 / 48%) 0%,
+                rgb(8 14 25 / 12%) 40%,
+                rgb(8 14 25 / 78%) 100%
+            ),
+            v.$listening-background;
+    }
+}

@@ -1,0 +1,59 @@
+@use './variables' as v;
+
+.account {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    min-width: 0;
+
+    > span {
+        overflow-wrap: anywhere;
+        font-size: 0.9rem;
+    }
+
+    > a,
+    > button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        min-height: v.$control-size;
+        padding: 0.5rem 1rem;
+        border: 1px solid v.$border;
+        border-radius: v.$radius-pill;
+        background: v.$surface;
+        color: v.$text;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+
+        &:hover {
+            background: v.$surface-hover;
+        }
+
+        &:disabled {
+            opacity: 0.6;
+        }
+    }
+
+    > p {
+        flex-basis: 100%;
+        color: v.$text-muted;
+        font-size: 0.85rem;
+        text-align: right;
+    }
+}
+
+@media (max-width: v.$breakpoint-mobile) {
+    .account {
+        flex: 1;
+        gap: 0.375rem 0.625rem;
+
+        > a,
+        > button {
+            padding-inline: 0.75rem;
+            font-size: 0.8rem;
+        }
+    }
+}

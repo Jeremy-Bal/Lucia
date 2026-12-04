@@ -1,71 +1,72 @@
-import type { ReactNode, UIEvent } from 'react';
-import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useRef } from 'react';
 
 const featured = [
-  { scene: 'Toits sous la pluie', title: 'Blue in Green', artist: 'Miles Davis', sharedBy: 'Camille' },
-  { scene: 'Dernière table', title: 'My Funny Valentine', artist: 'Chet Baker', sharedBy: 'Noé' },
-  { scene: 'Le lac à l’aube', title: 'Waltz for Debby', artist: 'Bill Evans', sharedBy: 'Lina' },
-  { scene: 'Train de minuit', title: 'Peace Piece', artist: 'Bill Evans', sharedBy: 'Sacha' },
-  { scene: 'Refuge d’hiver', title: 'Alone Together', artist: 'Chet Baker', sharedBy: 'Jade' },
-  { scene: 'Côte violette', title: 'Skating in Central Park', artist: 'Bill Evans', sharedBy: 'Lou' }
+    { scene: 'Toits sous la pluie', title: 'Blue in Green', artist: 'Miles Davis', sharedBy: 'Camille', image: './home/community-1.webp' },
+    { scene: 'Dernière table', title: 'My Funny Valentine', artist: 'Chet Baker', sharedBy: 'Noé', image: './home/community-2.webp' },
+    { scene: 'Le lac à l’aube', title: 'Waltz for Debby', artist: 'Bill Evans', sharedBy: 'Lina', image: './home/community-3.webp' },
+    { scene: 'Train de minuit', title: 'Peace Piece', artist: 'Bill Evans', sharedBy: 'Sacha', image: './home/community-4.webp' },
+    { scene: 'Refuge d’hiver', title: 'Alone Together', artist: 'Chet Baker', sharedBy: 'Jade', image: './home/community-5.webp' },
+    { scene: 'Côte violette', title: 'Skating in Central Park', artist: 'Bill Evans', sharedBy: 'Lou', image: './home/community-6.webp' }
 ];
 
 interface HomeProps {
-  search: ReactNode;
-  onSearch: (term: string) => void;
+    search: ReactNode;
+    onSearch: (term: string) => void;
 }
 
 export function Home({ search, onSearch }: HomeProps) {
-  const carousel = useRef<HTMLUListElement>(null);
-  const [edges, setEdges] = useState({ start: true, end: false });
+    const carousel = useRef<HTMLUListElement>(null);
 
-  function scroll(direction: -1 | 1) {
-    const track = carousel.current;
-    const card = track?.firstElementChild;
-    if (!track || !card) return;
+    function scroll(direction: -1 | 1) {
+        const track = carousel.current;
+        const card = track?.firstElementChild;
+        if (!track || !card) return;
 
-    const gap = Number.parseFloat(getComputedStyle(track).columnGap);
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    track.scrollBy({ left: (card.clientWidth + gap) * direction, behavior });
-  }
+        const gap = Number.parseFloat(getComputedStyle(track).columnGap);
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 
-  function updateEdges(event: UIEvent<HTMLUListElement>) {
-    const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
-    setEdges({ start: scrollLeft < 1, end: scrollLeft + clientWidth >= scrollWidth - 1 });
-  }
+        track.scrollBy({ left: (card.clientWidth + gap) * direction, behavior });
+    }
 
-  return (
-    <>
-      <section className="home-search" aria-labelledby="home-heading">
-        <h1 id="home-heading">Que voulez-vous écouter ?</h1>
-        {search}
-      </section>
-      <section className="community" aria-labelledby="community-heading">
-        <div className="community-heading">
-          <h2 id="community-heading">Musiques de la communauté</h2>
-          <div className="carousel-actions">
-            <button type="button" disabled={edges.start} aria-label="Ambiance précédente" aria-controls="community-carousel" onClick={() => scroll(-1)}>‹</button>
-            <button type="button" disabled={edges.end} aria-label="Ambiance suivante" aria-controls="community-carousel" onClick={() => scroll(1)}>›</button>
-          </div>
-        </div>
-        <ul className="community-carousel" id="community-carousel" ref={carousel} onScroll={updateEdges}>
-          {featured.map(({ scene, title, artist, sharedBy }, index) => (
-            <li className="community-card" key={scene}>
-              <div className="community-cover">
-                <img src={`${import.meta.env.BASE_URL}images/community-${index + 1}.webp`} alt="" loading={index < 5 ? 'eager' : 'lazy'} />
-                <span>Partagé par {sharedBy}</span>
-              </div>
-              <div className="community-caption">
-                <div>
-                  <h3>{scene}</h3>
-                  <p>{title} · <span>{artist}</span></p>
+    return (
+        <main className="home">
+            <section className="home-hero" aria-labelledby="home-title">
+                <h1 id="home-title">Que voulez-vous écouter ?</h1>
+                {search}
+            </section>
+
+            <section className="home-community" aria-labelledby="community-title">
+                <div className="home-community__header">
+                    <h2 id="community-title">Musiques de la communauté</h2>
+                    <div className="home-community__arrows">
+                        <button type="button" onClick={() => scroll(-1)} aria-label="Ambiance précédente" />
+                        <button type="button" onClick={() => scroll(1)} aria-label="Ambiance suivante" />
+                    </div>
                 </div>
-                <button type="button" aria-label={`Rechercher ${title} de ${artist} sur YouTube`} onClick={() => onSearch(`${artist} ${title}`)}>→</button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
-  );
+
+                <ul className="home-community__carousel" ref={carousel}>
+                    {featured.map(({ scene, image, sharedBy, title, artist }) => (
+                        <li className="home-card" key={scene}>
+                            <div className="home-card__cover">
+                                <img src={image} alt="" />
+                                <span>Partagé par {sharedBy}</span>
+                            </div>
+                            <div className="home-card__caption">
+                                <div>
+                                    <h3>{scene}</h3>
+                                    <p>{title} · <span>{artist}</span></p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => onSearch(`${artist} ${title}`)}
+                                    aria-label={`Rechercher ${title} de ${artist}`}
+                                >▶</button>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        </main>
+    );
 }

@@ -1,0 +1,46 @@
+@use './variables' as v;
+
+.app-header {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 3rem);
+    width: 100%;
+    max-width: v.$content-width;
+    margin-inline: auto;
+    padding: 1.25rem v.$page-padding;
+
+    .wordmark {
+        flex: 0 0 auto;
+        color: v.$text;
+        font-size: clamp(2rem, 3vw, 3rem);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.07em;
+        text-decoration: none;
+    }
+
+    .search-form {
+        flex: 1 1 18rem;
+        max-width: v.$search-width;
+        margin-inline: auto;
+    }
+
+    .account,
+    > [role='status'] {
+        margin-inline-start: auto;
+    }
+}
+
+@media (max-width: v.$breakpoint-mobile) {
+    .app-header {
+        flex-wrap: wrap;
+        gap: 0.875rem;
+        padding-block: 1rem;
+
+        .search-form {
+            order: 1;
+            flex-basis: 100%;
+            max-width: none;
+        }
+    }
+}
