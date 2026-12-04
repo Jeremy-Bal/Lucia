@@ -77,7 +77,7 @@ export function GoogleLogin() {
     if (loading) return <p role="status">Vérification de la session…</p>;
 
     return (
-        <div  className="account">
+        <div className="account">
             {session?.authenticated ? (
                 <>
                     {session.user.name && <span>{session.user.name}</span>}
@@ -86,7 +86,11 @@ export function GoogleLogin() {
                     </button>
                 </>
             ) : (
-                <a href={googleAuthUrl}>Se connecter avec Google</a>
+                <a className="account__login" href={googleAuthUrl}>
+                    {/* --- Icône Google --- */}
+                    <img src="icons/google-g.png" alt="" width={18} height={18} />
+                    Se connecter avec Google
+                </a>
             )}
             {error && <p role="status">{error}</p>}
         </div>

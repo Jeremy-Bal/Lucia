@@ -8,13 +8,13 @@
     gap: 0.5rem 0.875rem;
     min-width: 0;
 
-    > span {
+    >span {
         overflow-wrap: anywhere;
         font-size: 0.9rem;
     }
 
-    > a,
-    > button {
+    >a,
+    >button {
         display: inline-flex;
         justify-content: center;
         align-items: center;
@@ -37,7 +37,25 @@
         }
     }
 
-    > p {
+    >.account__login {
+        gap: 0.625rem;
+        min-height: 2.5rem;
+        padding: 0.4rem 0.75rem;
+        border-color: rgb(244 241 234 / 58%);
+        background: rgb(12 25 39 / 62%);
+        font-family: Roboto, Arial, sans-serif;
+        font-weight: 500;
+
+        img {
+            display: block;
+            flex: 0 0 auto;
+            width: 1.125rem;
+            height: 1.125rem;
+            object-fit: contain;
+        }
+    }
+
+    >p {
         flex-basis: 100%;
         color: v.$text-muted;
         font-size: 0.85rem;
@@ -50,8 +68,8 @@
         flex: 1;
         gap: 0.375rem 0.625rem;
 
-        > a,
-        > button {
+        >a,
+        >button {
             padding-inline: 0.75rem;
             font-size: 0.8rem;
         }

@@ -61,7 +61,7 @@ export function Home({ search, onSearch }: HomeProps) {
                                     type="button"
                                     onClick={() => onSearch(`${artist} ${title}`)}
                                     aria-label={`Rechercher ${title} de ${artist}`}
-                                >▶</button>
+                                />
                             </div>
                         </li>
                     ))}

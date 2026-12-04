@@ -196,17 +196,21 @@
 }
 
 @media (max-width: v.$breakpoint-mobile) {
-    .home {
-        gap: 1.5rem;
-    }
+    
+}
 
+@media (max-width: v.$breakpoint-mobile) {
     .home-hero {
-        gap: 1rem;
-        min-height: 16rem;
+        padding-top: clamp(3rem, 11svh, 5rem);
+
+        .search-form {
+            gap: 0.75rem;
+            padding-inline: 1rem 0.5rem;
+        }
     }
 
     .home-community__carousel {
-        grid-auto-columns: min(78%, 18rem);
+        grid-auto-columns: min(78%, 17rem);
         gap: 0.75rem;
     }
 }

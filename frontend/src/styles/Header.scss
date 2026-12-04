@@ -46,3 +46,14 @@
         }
     }
 }
+
+@media (min-width: v.$breakpoint-tablet) {
+    .app:not(.app--listening) .app-header {
+        padding: clamp(2.5rem, 6.65svh, 4.125rem) v.$home-gutter 1rem;
+
+        .wordmark {
+            font-size: 1.625rem;
+            letter-spacing: 0.16em;
+        }
+    }
+}

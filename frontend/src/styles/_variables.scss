@@ -1,5 +1,6 @@
 // Typographie
 $font-family: 'Nunito Variable', system-ui, sans-serif;
+$home-font-family: 'Montserrat Variable', $font-family; // ← Accueil
 
 // Couleurs
 $background: #0c1522;
@@ -12,6 +13,7 @@ $border: rgb(255 243 231 / 22%);
 
 // Dimensions
 $page-padding: clamp(1rem, 4vw, 4.5rem);
+$home-gutter: clamp(1.25rem, 3vw, 3rem); // ← Marge de l’accueil
 $content-width: 100rem;
 $search-width: 36rem;
 $control-size: 2.75rem;
