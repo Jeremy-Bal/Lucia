@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { YouTubePlayer } from 'react-youtube';
 import YouTube from 'react-youtube';
 import { SearchResults } from './SearchResults';
+import { TrackDetails } from './TrackDetails';
 import type { YouTubeVideo } from './youtube.types';
-
 interface ListeningRoomProps {
     term: string;
 }
@@ -12,7 +12,8 @@ const playerOptions = {
     width: '100%',
     height: '100%',
     playerVars: {
-        autoplay: 1 as const,
+        autoplay: 0 as const,
+        controls: 0 as const,
         playsinline: 1 as const
     }
 };
@@ -27,6 +28,8 @@ function formatTime(seconds: number): string {
 
 export function ListeningRoom({ term }: ListeningRoomProps) {
     const playerRef = useRef<YouTubePlayer | null>(null);
+    const roomRef = useRef<HTMLElement>(null);
+
     const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(null);
     const [queue, setQueue] = useState<Array<YouTubeVideo>>([]);
     const [history, setHistory] = useState<Array<YouTubeVideo>>([]);
@@ -36,6 +39,9 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(70);
     const [playerError, setPlayerError] = useState('');
+    const [queueOpen, setQueueOpen] = useState(false);
+    const [shuffle, setShuffle] = useState(false);
+    const [repeat, setRepeat] = useState(false);
 
     const queuedIds = new Set(queue.map(video => video.id));
 
@@ -99,9 +105,9 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
             return [...current, video];
         });
     }
-
-    function playNext() {
-        const nextVideo = queue[0];
+    function playNext(randomValue: number) {
+        const index = Math.floor(randomValue * queue.length);
+        const nextVideo = queue[index];
         if (nextVideo) playVideo(nextVideo);
     }
 
@@ -159,146 +165,196 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
     }
 
     return (
-        <main className="listening-room">
-            <section className="listening-scene" aria-label="Espace d’écoute">
-                <div className="now-playing">
-                    <h1>{activeVideo?.title ?? 'Espace d’écoute'}</h1>
+        <main
+            ref={roomRef}
+            className={activeVideo ? 'listening-room listening-room--with-track' : 'listening-room'}
+        >
+            <section className="listening-scene" aria-label="Scène d’écoute">
+                <div className="listening-scene__art">
+                    <button
+                        className="listening-scene__fullscreen"
+                        type="button"
+                        aria-label="Basculer en plein écran"
+                        disabled={!document.fullscreenEnabled}
+                        onClick={() => {
+                            const action = document.fullscreenElement
+                                ? document.exitFullscreen()
+                                : roomRef.current?.requestFullscreen();
 
-                    {activeVideo ? (
-                        <>
-                            <p>{activeVideo.channel}</p>
+                            void action?.catch(() => setPlayerError('Le plein écran est indisponible.'));
+                        }}
+                    >
+                        <span aria-hidden="true">⛶</span>
+                    </button>
 
-                            <YouTube
-                                key={activeVideo.id}
-                                className="listening-player"
-                                videoId={activeVideo.id}
-                                title={activeVideo.title}
-                                opts={playerOptions}
-                                onReady={async event => {
-                                    const player = event.target;
-                                    playerRef.current = player;
-                                    void player.setVolume(volume);
+                    {queueOpen && (
+                        <section className="listening-queue" id="listening-queue" aria-labelledby="queue-title">
+                            <header>
+                                <h2 id="queue-title">File d’attente</h2>
+                                <button
+                                    type="button"
+                                    aria-label="Réduire la file d’attente"
+                                    onClick={() => {
+                                        setQueueOpen(false);
+                                        document.getElementById('listening-queue-toggle')?.focus();
+                                    }}
+                                >−</button>
+                            </header>
 
-                                    const totalDuration = await player.getDuration();
-
-                                    if (player === playerRef.current) {
-                                        setDuration(totalDuration);
-                                    }
-                                }}
-                                onStateChange={async event => {
-                                    const player = event.target;
-                                    if (player !== playerRef.current) return;
-
-                                    setPlaying(event.data === 1);
-
-                                    const [currentTime, totalDuration] = await Promise.all([
-                                        player.getCurrentTime(),
-                                        player.getDuration()
-                                    ]);
-
-                                    if (player !== playerRef.current) return;
-
-                                    setProgress(currentTime);
-                                    setDuration(totalDuration);
-                                }}
-                                onEnd={event => {
-                                    if (event.target === playerRef.current) playNext();
-                                }}
-                                onError={event => {
-                                    if (event.target === playerRef.current) {
-                                        handlePlayerError(activeVideo, event.data);
-                                    }
-                                }}
-                            />
-                        </>
-                    ) : (
-                        <p>Choisis une vidéo dans les résultats pour commencer l’écoute.</p>
+                            {queue.length === 0 ? <p>La file est vide.</p> : (
+                                <ol>
+                                    {queue.map(video => (
+                                        <li key={video.id}>
+                                            <button type="button" onClick={() => playVideo(video)}>
+                                                {video.thumbnail && <img src={video.thumbnail} alt="" />}
+                                                <span>
+                                                    <strong>{video.title}</strong>
+                                                    <small>{video.channel}</small>
+                                                </span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                aria-label={`Retirer ${video.title} de la file`}
+                                                onClick={() => setQueue(current => current.filter(item => item.id !== video.id))}
+                                            >×</button>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                        </section>
                     )}
-
-                    {playerError && <p role="alert">{playerError}</p>}
                 </div>
 
                 <div className="playback-bar">
-                    <button
-                        type="button"
-                        onClick={playPrevious}
-                        disabled={history.length === 0}
-                    >
-                        Précédent
-                    </button>
+                    <div className="playback-bar__buttons">
+                        <button type="button" aria-label="Lecture aléatoire" aria-pressed={shuffle} onClick={() => setShuffle(!shuffle)}>
+                            <span aria-hidden="true">⤨</span>
+                        </button>
+                        <button type="button" aria-label="Précédent" disabled={history.length === 0} onClick={playPrevious}>
+                            <span aria-hidden="true">⏮︎</span>
+                        </button>
+                        <button
+                            className="playback-bar__primary"
+                            type="button"
+                            aria-label={playing ? 'Pause' : 'Lecture'}
+                            disabled={!activeVideo}
+                            onClick={togglePlayback}
+                        >
+                            <span aria-hidden="true">{playing ? 'Ⅱ' : '▶︎'}</span>
+                        </button>
+                        <button type="button" aria-label="Suivant" onClick={() => playNext(shuffle ? Math.random() : 0)} disabled={queue.length === 0}>
+                            <span aria-hidden="true">⏭︎</span>
+                        </button>
+                        <button type="button" aria-label="Répéter le morceau" aria-pressed={repeat} onClick={() => setRepeat(!repeat)}>
+                            <span aria-hidden="true">↻</span>
+                        </button>
+                    </div>
 
-                    <button
-                        type="button"
-                        onClick={togglePlayback}
-                        disabled={!activeVideo}
-                    >
-                        {playing ? 'Pause' : 'Lecture'}
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={playNext}
-                        disabled={queue.length === 0}
-                    >
-                        Suivant
-                    </button>
-
-                    <label>
-                        <span>Progression</span>
+                    <div className="playback-bar__extras">
+                        <span aria-hidden="true">◖))</span>
                         <input
                             type="range"
-                            min={0}
-                            max={duration}
-                            step={1}
-                            value={Math.min(progress, duration)}
-                            onChange={event => seekTo(Number(event.target.value))}
-                            disabled={!activeVideo || duration === 0}
-                            aria-valuetext={`${formatTime(progress)} sur ${formatTime(duration)}`}
-                        />
-                        <span>{formatTime(progress)} / {formatTime(duration)}</span>
-                    </label>
-
-                    <label>
-                        <span>Volume</span>
-                        <input
-                            type="range"
+                            aria-label="Volume"
+                            aria-valuetext={`${volume} %`}
                             min={0}
                             max={100}
                             value={volume}
                             onChange={event => changeVolume(Number(event.target.value))}
-                            aria-valuetext={`${volume} %`}
                         />
-                    </label>
+                        <button
+                            id="listening-queue-toggle"
+                            type="button"
+                            aria-label="File d’attente"
+                            aria-expanded={queueOpen}
+                            aria-controls={queueOpen ? 'listening-queue' : undefined}
+                            onClick={() => setQueueOpen(!queueOpen)}
+                        >
+                            <span aria-hidden="true">≡</span>
+                        </button>
+                    </div>
+
+                    <div className="playback-bar__timeline">
+                        <span>{formatTime(progress)}</span>
+                        <input
+                            type="range"
+                            aria-label="Progression"
+                            aria-valuetext={`${formatTime(progress)} sur ${formatTime(duration)}`}
+                            min={0}
+                            max={duration}
+                            step={1}
+                            value={Math.min(progress, duration)}
+                            disabled={!activeVideo || duration === 0}
+                            onChange={event => seekTo(Number(event.target.value))}
+                        />
+                        <span>{formatTime(duration)}</span>
+                    </div>
                 </div>
+
+                {playerError && <p className="listening-scene__notice" role="alert">{playerError}</p>}
             </section>
 
-            <section className="listening-queue" aria-label="File de lecture">
-                <h2>File de lecture</h2>
+            {activeVideo && (
+                <aside className="listening-sidebar" aria-label="En lecture">
+                    <YouTube
+                        key={activeVideo.id}
+                        className="listening-player"
+                        videoId={activeVideo.id}
+                        title={activeVideo.title}
+                        opts={playerOptions}
+                        onReady={async ({ target: player }) => {
+                            playerRef.current = player;
+                            void player.setVolume(volume);
 
-                {queue.length === 0 ? (
-                    <p>La file est vide.</p>
-                ) : (
-                    <ol>
-                        {queue.map(video => (
-                            <li key={video.id}>
-                                <button type="button" onClick={() => playVideo(video)}>
-                                    {video.title} · {video.channel}
-                                </button>
+                            const [totalDuration, iframe] = await Promise.all([
+                                player.getDuration(),
+                                player.getIframe()
+                            ]);
 
-                                <button
-                                    type="button"
-                                    aria-label={`Retirer ${video.title} de la file`}
-                                    onClick={() => {
-                                        setQueue(current => current.filter(item => item.id !== video.id));
-                                    }}
-                                >
-                                    Retirer
-                                </button>
-                            </li>
-                        ))}
-                    </ol>
-                )}
-            </section>
+                            if (player !== playerRef.current) return;
+
+                            setDuration(totalDuration);
+                            const { top, bottom, left, right, width, height } = iframe.getBoundingClientRect();
+                            const visibleWidth = Math.max(0, Math.min(right, window.innerWidth) - Math.max(left, 0));
+                            const visibleHeight = Math.max(0, Math.min(bottom, window.innerHeight) - Math.max(top, 0));
+
+                            if (!document.hidden && visibleWidth * visibleHeight > width * height / 2) {
+                                void player.playVideo();
+                            }
+                        }}
+                        onStateChange={async ({ target: player, data }) => {
+                            if (player !== playerRef.current) return;
+
+                            setPlaying(data === 1);
+                            const [currentTime, totalDuration] = await Promise.all([
+                                player.getCurrentTime(),
+                                player.getDuration()
+                            ]);
+
+                            if (player !== playerRef.current) return;
+
+                            setProgress(currentTime);
+                            setDuration(totalDuration);
+                        }}
+                        onEnd={({ target }) => {
+                            if (target !== playerRef.current) return;
+
+                            if (repeat) {
+                                seekTo(0);
+                                void target.playVideo();
+                                return;
+                            }
+
+                            playNext(shuffle ? Math.random() : 0);
+                        }}
+                        onError={event => {
+                            if (playerRef.current && event.target !== playerRef.current) return;
+                            handlePlayerError(activeVideo, event.data);
+                        }}
+                    />
+
+                    <TrackDetails key={activeVideo.id} video={activeVideo} />
+                </aside>
+            )}
 
             {term && (
                 <SearchResults

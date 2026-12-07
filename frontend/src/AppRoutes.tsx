@@ -1,15 +1,15 @@
 import {
-    Navigate,
-    Route,
-    Routes,
-    useMatch,
-    useNavigate,
-    useSearchParams
+  Navigate,
+  Route,
+  Routes,
+  useMatch,
+  useNavigate,
+  useSearchParams
 } from 'react-router';
 import App from './App';
 import { Home } from './Home';
-import { SearchForm } from './SearchForm';
 import { ListeningRoom } from './ListeningRoom';
+import { SearchForm } from './SearchForm';
 
 export function AppRoutes() {
   const navigate = useNavigate();
@@ -40,16 +40,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<App headerSearch={isListeningRoom ? searchForm : undefined} />}>
-        <Route
-          index
-          element={<Home search={searchForm} onSearch={openListeningRoom} />}
-        />
-
-        <Route
-          path="ecoute"
-          element={<ListeningRoom term={term} />}
-        />
-
+        <Route index element={<Home search={searchForm} onSearch={openListeningRoom} />} />
+        <Route path="ecoute" element={<ListeningRoom term={term} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

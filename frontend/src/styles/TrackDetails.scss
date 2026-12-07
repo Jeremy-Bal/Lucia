@@ -1,0 +1,115 @@
+@use './variables' as v;
+
+.track-details {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+    padding: 0.25rem clamp(0.5rem, 1.4vw, 1.5rem) 1rem;
+    overflow-wrap: anywhere;
+
+    h2 {
+        font-size: clamp(1.25rem, 1.9vw, 1.75rem);
+        font-weight: 600;
+    }
+
+    &__summary {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+
+        > img {
+            flex: 0 0 auto;
+            width: clamp(3.75rem, 7vw, 7rem);
+            aspect-ratio: 1;
+            border-radius: 0.75rem;
+            object-fit: cover;
+        }
+
+        > div {
+            min-width: 0;
+        }
+
+        h3 {
+            font-size: 1.125rem;
+            line-height: 1.25;
+        }
+    }
+
+    &__stats,
+    &__description {
+        margin-top: 0.5rem;
+        color: #e3c9b5;
+        font-size: 0.875rem;
+    }
+
+    &__description {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: pre-wrap;
+
+        &--expanded {
+            display: block;
+        }
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        margin-top: 0.625rem;
+
+        button {
+            padding: 0.125rem 0;
+            border: 0;
+            border-bottom: 1px solid currentColor;
+            background: transparent;
+            font-size: 0.875rem;
+
+            &[aria-expanded='true'] {
+                color: var(--room-accent);
+            }
+        }
+    }
+
+    &__comments {
+        max-height: min(21rem, 45svh);
+        padding-inline-end: 0.75rem;
+        overflow-y: auto;
+        scrollbar-width: thin;
+
+        ul {
+            display: grid;
+            gap: 1rem;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: 2.75rem minmax(0, 1fr);
+            gap: 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        img {
+            width: 2.75rem;
+            height: 2.75rem;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        time {
+            display: inline-block;
+            margin-inline-start: 0.375rem;
+            color: v.$text-muted;
+            font-size: 0.75rem;
+        }
+
+        p {
+            white-space: pre-wrap;
+        }
+    }
+}

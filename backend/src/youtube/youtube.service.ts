@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 interface VideoSnippet {
@@ -26,7 +26,23 @@ interface PlaylistResult {
     items: Array<{ contentDetails: { videoId: string }; snippet: VideoSnippet & { videoOwnerChannelTitle?: string }; status: { privacyStatus: string }; }>;
 }
 
+interface VideoDetailsResult {
+    items: Array<{ snippet: { description: string }; statistics: { viewCount?: string; likeCount?: string }; }>;
+}
+
+interface CommentSnippet {
+    authorDisplayName: string;
+    authorProfileImageUrl: string;
+    textDisplay: string;
+    likeCount: number;
+    publishedAt: string;
+}
+
+interface VideoCommentsResult {
+    items: Array<{ snippet: { topLevelComment: { id: string; snippet: CommentSnippet; }; }; }>;
+}
 @Injectable()
+
 export class YouTubeService {
     constructor(private readonly configService: ConfigService) { }
 
@@ -75,6 +91,51 @@ export class YouTubeService {
         return videos;
     }
 
+    public async videoDetails(videoId: string) {
+        this._validateVideoId(videoId);
+
+        const data = await this._request<VideoDetailsResult>('videos', {
+            part: 'snippet,statistics',
+            id: videoId
+        });
+
+        const video = data.items[0];
+        if (!video) throw new NotFoundException('Vidéo YouTube introuvable.');
+
+        return {
+            description: video.snippet.description,
+            views: video.statistics.viewCount,
+            likes: video.statistics.likeCount
+        };
+    }
+
+    public async videoComments(videoId: string) {
+        this._validateVideoId(videoId);
+
+        const data = await this._request<VideoCommentsResult>('commentThreads', {
+            part: 'snippet',
+            videoId,
+            maxResults: '20',
+            order: 'relevance',
+            textFormat: 'plainText'
+        });
+
+        return data.items.map(({ snippet: { topLevelComment: comment } }) => ({
+            id: comment.id,
+            author: comment.snippet.authorDisplayName,
+            avatar: comment.snippet.authorProfileImageUrl,
+            text: comment.snippet.textDisplay,
+            likes: comment.snippet.likeCount,
+            publishedAt: comment.snippet.publishedAt
+        }));
+    }
+
+    private _validateVideoId(videoId: string): void {
+        if (!/^[\w-]{11}$/.test(videoId)) {
+            throw new BadRequestException('Identifiant vidéo invalide.');
+        }
+    }
+
     private _toVideo(id: string, snippet: VideoSnippet, channel = snippet.channelTitle): Video {
         return {
             id,
@@ -85,7 +146,7 @@ export class YouTubeService {
     }
 
     private async _request<T>(
-        resource: 'search' | 'playlistItems',
+        resource: 'search' | 'playlistItems' | 'videos' | 'commentThreads', // ← Ajout
         params: Record<string, string>
     ): Promise<T> {
         const key = this.configService.get<string>('YOUTUBE_API_KEY');
@@ -105,6 +166,15 @@ export class YouTubeService {
 
         if (resource === 'playlistItems' && response.status === 404) {
             throw new NotFoundException('Playlist YouTube introuvable.');
+        }
+
+        if (resource === 'commentThreads' && response.status === 403) {
+            const body = await response.json().catch(() => null);
+            const reasons: Array<{ reason?: string }> = body?.error?.errors ?? [];
+
+            if (reasons.some(error => error.reason === 'commentsDisabled')) {
+                throw new NotFoundException('Les commentaires sont désactivés pour cette vidéo.');
+            }
         }
 
         if (response.status === 403 || response.status === 429) {

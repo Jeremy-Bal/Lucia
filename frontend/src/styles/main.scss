@@ -4,7 +4,12 @@
 @use './App.scss';
 @use './Header.scss';
 @use './GoogleLogin.scss';
+@use './TrackDetails.scss';
 @use './SearchForm.scss';
 @use './Home.scss';
 @use './ListeningRoom.scss';
 @use './SearchResults.scss';
+
+.fullscreen-action-menu {
+    display: none !important;
+}
