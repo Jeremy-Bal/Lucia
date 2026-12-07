@@ -3,7 +3,12 @@ import { YouTubeService } from './youtube.service.js';
 
 @Controller('youtube')
 export class YouTubeController {
-    public constructor(private readonly _youtubeService: YouTubeService) {}
+    public constructor(private readonly _youtubeService: YouTubeService) { }
+
+    @Get('suggestions')
+    public suggestions(@Query('q') query: string) {
+        return this._youtubeService.suggestions(query);
+    }
 
     @Get('search')
     public search(@Query('q') query: string) {

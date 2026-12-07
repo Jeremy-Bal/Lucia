@@ -46,6 +46,42 @@ interface VideoCommentsResult {
 export class YouTubeService {
     constructor(private readonly configService: ConfigService) { }
 
+    public async suggestions(query: string): Promise<Array<string>> {
+        if (typeof query !== 'string') return [];
+
+        const value = query.trim();
+        if (value.length < 2 || value.length > 200) return [];
+
+        const params = new URLSearchParams({
+            client: 'firefox',
+            ds: 'yt',
+            hl: 'fr',
+            ie: 'utf-8',
+            oe: 'utf-8',
+            q: value
+        });
+
+        try {
+            const response = await fetch(`https://suggestqueries.google.com/complete/search?${params}`, {
+                signal: AbortSignal.timeout(2500)
+            });
+
+            if (!response.ok) return [];
+
+            const data: unknown = await response.json();
+            if (!Array.isArray(data) || !Array.isArray(data[1])) return [];
+
+            const suggestions = data[1].filter(
+                (item: unknown): item is string =>
+                    typeof item === 'string' && item.trim().length > 0 && item.length <= 200
+            );
+
+            return [...new Set(suggestions)].slice(0, 8);
+        } catch {
+            return [];
+        }
+    }
+
     public async search(query: string): Promise<Video[]> {
         const data = await this._request<SearchResult>('search', {
             part: 'snippet',

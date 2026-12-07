@@ -26,10 +26,57 @@ function formatTime(seconds: number): string {
     return `${minutes}:${remainingSeconds}`;
 }
 
+const playbackIcons = {
+    shuffle: (
+        <path d="M2 6h3c5.5 0 7.5 12 13 12h4m-3-3 3 3-3 3M2 18h3c2.4 0 4.1-2.2 5.7-5m2.6-4C15 6.7 16 6 18 6h4m-3-3 3 3-3 3" />
+    ),
+    previous: (
+        <path fill="currentColor" stroke="none" d="M3 4h2.5v16H3zM20 4v16L6 12z" />
+    ),
+    play: (
+        <path fill="currentColor" stroke="none" d="M7 3.5v17L21 12z" />
+    ),
+    pause: (
+        <path fill="currentColor" stroke="none" d="M5 3.5h5v17H5zM15 3.5h5v17h-5z" />
+    ),
+    next: (
+        <path fill="currentColor" stroke="none" d="M3 4v16l14-8zM18.5 4H21v16h-2.5z" />
+    ),
+    repeat: (
+        <path d="M2 12V9a4 4 0 0 1 4-4h15m-3-3 3 3-3 3m4 4v3a4 4 0 0 1-4 4H3m3-3-3 3 3 3" />
+    ),
+    volume: (
+        <path d="M2 9h4l5-4v14l-5-4H2zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+    ),
+    queue: (
+        <path d="M2 4h20M2 11h11M2 18h11m3-10v11l7-5.5z" />
+    )
+};
+
+function PlaybackIcon({ name }: { name: keyof typeof playbackIcons }) {
+    return (
+        <svg
+            className="playback-bar__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            focusable="false"
+        >
+            {playbackIcons[name]}
+        </svg>
+    );
+}
+
 export function ListeningRoom({ term }: ListeningRoomProps) {
     const playerRef = useRef<YouTubePlayer | null>(null);
     const roomRef = useRef<HTMLElement>(null);
 
+    const [initialVideoId, setInitialVideoId] = useState<string>();
+    const requestedVideoId = useRef<string | null>(null);
     const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(null);
     const [queue, setQueue] = useState<Array<YouTubeVideo>>([]);
     const [history, setHistory] = useState<Array<YouTubeVideo>>([]);
@@ -72,12 +119,22 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
     }, [playing]);
 
     function changeVideo(video: YouTubeVideo | null) {
-        playerRef.current = null;
+        requestedVideoId.current = video?.id ?? null;
+
         setActiveVideo(video);
         setPlaying(false);
         setProgress(0);
         setDuration(0);
         setPlayerError('');
+
+        if (!video) {
+            playerRef.current = null;
+            setInitialVideoId(undefined);
+            return;
+        }
+
+        setInitialVideoId(current => current ?? video.id);
+        playerRef.current?.loadVideoById(video.id);
     }
 
     function playVideo(video: YouTubeVideo) {
@@ -101,9 +158,10 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
 
         setQueue(current => {
             if (current.some(item => item.id === video.id)) return current;
-
             return [...current, video];
         });
+
+        setQueueOpen(true);
     }
     function playNext(randomValue: number) {
         const index = Math.floor(randomValue * queue.length);
@@ -228,10 +286,10 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
                 <div className="playback-bar">
                     <div className="playback-bar__buttons">
                         <button type="button" aria-label="Lecture aléatoire" aria-pressed={shuffle} onClick={() => setShuffle(!shuffle)}>
-                            <span aria-hidden="true">⤨</span>
+                            <PlaybackIcon name="shuffle" />
                         </button>
                         <button type="button" aria-label="Précédent" disabled={history.length === 0} onClick={playPrevious}>
-                            <span aria-hidden="true">⏮︎</span>
+                            <PlaybackIcon name="previous" />
                         </button>
                         <button
                             className="playback-bar__primary"
@@ -240,18 +298,18 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
                             disabled={!activeVideo}
                             onClick={togglePlayback}
                         >
-                            <span aria-hidden="true">{playing ? 'Ⅱ' : '▶︎'}</span>
+                            <PlaybackIcon name={playing ? 'pause' : 'play'} />
                         </button>
                         <button type="button" aria-label="Suivant" onClick={() => playNext(shuffle ? Math.random() : 0)} disabled={queue.length === 0}>
-                            <span aria-hidden="true">⏭︎</span>
+                            <PlaybackIcon name="next" />
                         </button>
                         <button type="button" aria-label="Répéter le morceau" aria-pressed={repeat} onClick={() => setRepeat(!repeat)}>
-                            <span aria-hidden="true">↻</span>
+                            <PlaybackIcon name="repeat" />
                         </button>
                     </div>
 
                     <div className="playback-bar__extras">
-                        <span aria-hidden="true">◖))</span>
+                        <PlaybackIcon name="volume" />
                         <input
                             type="range"
                             aria-label="Volume"
@@ -259,6 +317,7 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
                             min={0}
                             max={100}
                             value={volume}
+                            style={{ backgroundSize: `${volume}% 4px, 100% 4px` }}
                             onChange={event => changeVolume(Number(event.target.value))}
                         />
                         <button
@@ -269,7 +328,7 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
                             aria-controls={queueOpen ? 'listening-queue' : undefined}
                             onClick={() => setQueueOpen(!queueOpen)}
                         >
-                            <span aria-hidden="true">≡</span>
+                            <PlaybackIcon name="queue" />
                         </button>
                     </div>
 
@@ -283,6 +342,7 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
                             max={duration}
                             step={1}
                             value={Math.min(progress, duration)}
+                            style={{ backgroundSize: `${duration > 0 ? Math.min(progress / duration, 1) * 100 : 0}% 4px, 100% 4px` }} 
                             disabled={!activeVideo || duration === 0}
                             onChange={event => seekTo(Number(event.target.value))}
                         />
@@ -296,29 +356,21 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
             {activeVideo && (
                 <aside className="listening-sidebar" aria-label="En lecture">
                     <YouTube
-                        key={activeVideo.id}
                         className="listening-player"
-                        videoId={activeVideo.id}
+                        videoId={initialVideoId}
                         title={activeVideo.title}
                         opts={playerOptions}
-                        onReady={async ({ target: player }) => {
+                        onReady={({ target: player }) => {
+                            const id = requestedVideoId.current;
+                            if (!id) return;
+
                             playerRef.current = player;
-                            void player.setVolume(volume);
+                            player.setVolume(volume);
 
-                            const [totalDuration, iframe] = await Promise.all([
-                                player.getDuration(),
-                                player.getIframe()
-                            ]);
-
-                            if (player !== playerRef.current) return;
-
-                            setDuration(totalDuration);
-                            const { top, bottom, left, right, width, height } = iframe.getBoundingClientRect();
-                            const visibleWidth = Math.max(0, Math.min(right, window.innerWidth) - Math.max(left, 0));
-                            const visibleHeight = Math.max(0, Math.min(bottom, window.innerHeight) - Math.max(top, 0));
-
-                            if (!document.hidden && visibleWidth * visibleHeight > width * height / 2) {
-                                void player.playVideo();
+                            if (id === initialVideoId) {
+                                player.playVideo();
+                            } else {
+                                player.loadVideoById(id);
                             }
                         }}
                         onStateChange={async ({ target: player, data }) => {
