@@ -1,5 +1,6 @@
 import { BadGatewayException, BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { decode } from 'html-entities';
 
 interface VideoSnippet {
     title: string;
@@ -15,10 +16,15 @@ export interface Video {
     title: string;
     channel: string;
     thumbnail?: string;
+    duration?: string;
 }
 
 interface SearchResult {
     items: Array<{ id: { videoId: string }; snippet: VideoSnippet; }>;
+}
+
+interface DurationResult {
+    items: Array<{ id: string; contentDetails: { duration: string } }>;
 }
 
 interface PlaylistResult {
@@ -93,7 +99,26 @@ export class YouTubeService {
             q: query
         });
 
-        return data.items.map(item => this._toVideo(item.id.videoId, item.snippet));
+        const videos = data.items
+            .filter(item => item.id.videoId)
+            .map(item => this._toVideo(item.id.videoId, item.snippet));
+
+        if (!videos.length) return videos;
+
+        const details = await this._request<DurationResult>('videos', {
+            part: 'contentDetails',
+            id: videos.map(video => video.id).join(','),
+            fields: 'items(id,contentDetails/duration)'
+        }).catch(() => null);
+
+        if (!details) return videos;
+
+        const durations = new Map(details.items.map(item => [item.id, item.contentDetails.duration]));
+
+        return videos.map(video => {
+            const duration = durations.get(video.id);
+            return duration ? { ...video, duration } : video;
+        });
     }
 
     public async playlist(playlistId: string): Promise<Video[]> {
@@ -175,14 +200,14 @@ export class YouTubeService {
     private _toVideo(id: string, snippet: VideoSnippet, channel = snippet.channelTitle): Video {
         return {
             id,
-            title: snippet.title,
-            channel,
+            title: decode(snippet.title),
+            channel: decode(channel),
             thumbnail: snippet.thumbnails?.medium?.url ?? snippet.thumbnails?.default?.url
         };
     }
 
     private async _request<T>(
-        resource: 'search' | 'playlistItems' | 'videos' | 'commentThreads', // ← Ajout
+        resource: 'search' | 'playlistItems' | 'videos' | 'commentThreads',
         params: Record<string, string>
     ): Promise<T> {
         const key = this.configService.get<string>('YOUTUBE_API_KEY');

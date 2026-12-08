@@ -3,4 +3,5 @@ export interface YouTubeVideo {
   title: string;
   channel: string;
   thumbnail?: string | null;
+  duration?: string;
 }

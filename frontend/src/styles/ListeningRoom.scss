@@ -73,7 +73,7 @@
     border-radius: 1.25rem;
     background:
         linear-gradient(180deg, rgb(29 14 12 / 8%) 40%, rgb(29 14 12 / 64%)),
-        url('/home/community-4.webp') center 53% / cover no-repeat;
+        var(--scene-image, url('/home/community-4.webp')) center 53% / cover no-repeat;
 
     &__art {
         position: relative;

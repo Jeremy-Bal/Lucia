@@ -1,21 +1,13 @@
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
-
-const featured = [
-    { scene: 'Toits sous la pluie', title: 'Blue in Green', artist: 'Miles Davis', sharedBy: 'Camille', image: './home/community-1.webp' },
-    { scene: 'Dernière table', title: 'My Funny Valentine', artist: 'Chet Baker', sharedBy: 'Noé', image: './home/community-2.webp' },
-    { scene: 'Le lac à l’aube', title: 'Waltz for Debby', artist: 'Bill Evans', sharedBy: 'Lina', image: './home/community-3.webp' },
-    { scene: 'Train de minuit', title: 'Peace Piece', artist: 'Bill Evans', sharedBy: 'Sacha', image: './home/community-4.webp' },
-    { scene: 'Refuge d’hiver', title: 'Alone Together', artist: 'Chet Baker', sharedBy: 'Jade', image: './home/community-5.webp' },
-    { scene: 'Côte violette', title: 'Skating in Central Park', artist: 'Bill Evans', sharedBy: 'Lou', image: './home/community-6.webp' }
-];
+import { featured } from './community';
 
 interface HomeProps {
     search: ReactNode;
-    onSearch: (term: string) => void;
+    onOpenScene: (id: string) => void;
 }
 
-export function Home({ search, onSearch }: HomeProps) {
+export function Home({ search, onOpenScene }: HomeProps) {
     const carousel = useRef<HTMLUListElement>(null);
 
     function scroll(direction: -1 | 1) {
@@ -46,7 +38,7 @@ export function Home({ search, onSearch }: HomeProps) {
                 </div>
 
                 <ul className="home-community__carousel" ref={carousel}>
-                    {featured.map(({ scene, image, sharedBy, title, artist }) => (
+                    {featured.map(({ id, scene, image, sharedBy, title, artist }) => (
                         <li className="home-card" key={scene}>
                             <div className="home-card__cover">
                                 <img src={image} alt="" />
@@ -59,8 +51,8 @@ export function Home({ search, onSearch }: HomeProps) {
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => onSearch(`${artist} ${title}`)}
-                                    aria-label={`Rechercher ${title} de ${artist}`}>
+                                    onClick={() => onOpenScene(id)}
+                                    aria-label={`Écouter ${title} de ${artist} dans ${scene}`}>
                                     <span className="home-card__play-icon" aria-hidden="true" />
                                 </button>
                             </div>
@@ -68,6 +60,6 @@ export function Home({ search, onSearch }: HomeProps) {
                     ))}
                 </ul>
             </section>
-        </main>
+        </main >
     );
 }

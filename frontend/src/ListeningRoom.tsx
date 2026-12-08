@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { YouTubePlayer } from 'react-youtube';
 import YouTube from 'react-youtube';
+import type { CommunityTrack } from './community';
 import { SearchResults } from './SearchResults';
 import { TrackDetails } from './TrackDetails';
 import type { YouTubeVideo } from './youtube.types';
+
 interface ListeningRoomProps {
     term: string;
+    scene?: CommunityTrack | undefined;
 }
 
 const playerOptions = {
@@ -71,13 +74,20 @@ function PlaybackIcon({ name }: { name: keyof typeof playbackIcons }) {
     );
 }
 
-export function ListeningRoom({ term }: ListeningRoomProps) {
+export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     const playerRef = useRef<YouTubePlayer | null>(null);
     const roomRef = useRef<HTMLElement>(null);
 
-    const [initialVideoId, setInitialVideoId] = useState<string>();
-    const requestedVideoId = useRef<string | null>(null);
-    const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(null);
+    const [initialVideoId, setInitialVideoId] = useState<string | undefined>(scene?.videoId);
+    const requestedVideoId = useRef<string | null>(scene?.videoId ?? null);
+    const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(() =>
+        scene ? {
+            id: scene.videoId,
+            title: scene.title,
+            channel: scene.artist,
+            thumbnail: scene.image
+        } : null
+    );
     const [queue, setQueue] = useState<Array<YouTubeVideo>>([]);
     const [history, setHistory] = useState<Array<YouTubeVideo>>([]);
     const [unavailable, setUnavailable] = useState<Set<string>>(() => new Set());
@@ -91,6 +101,14 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
     const [repeat, setRepeat] = useState(false);
 
     const queuedIds = new Set(queue.map(video => video.id));
+
+    useEffect(() => {
+        document.title = activeVideo ? `${activeVideo.title} · Lucia` : 'Lucia';
+
+        return () => {
+            document.title = 'Lucia';
+        };
+    }, [activeVideo]);
 
     useEffect(() => {
         if (!playing) return;
@@ -227,7 +245,11 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
             ref={roomRef}
             className={activeVideo ? 'listening-room listening-room--with-track' : 'listening-room'}
         >
-            <section className="listening-scene" aria-label="Scène d’écoute">
+            <section
+                className="listening-scene"
+                aria-label={scene?.scene ?? 'Scène d’écoute'}
+                style={scene ? { '--scene-image': `url("${scene.image}")` } as CSSProperties : undefined}
+            >
                 <div className="listening-scene__art">
                     <button
                         className="listening-scene__fullscreen"
@@ -283,7 +305,7 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
                     )}
                 </div>
 
-                <div className="playback-bar">
+                {activeVideo && <div className="playback-bar">
                     <div className="playback-bar__buttons">
                         <button type="button" aria-label="Lecture aléatoire" aria-pressed={shuffle} onClick={() => setShuffle(!shuffle)}>
                             <PlaybackIcon name="shuffle" />
@@ -342,13 +364,13 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
                             max={duration}
                             step={1}
                             value={Math.min(progress, duration)}
-                            style={{ backgroundSize: `${duration > 0 ? Math.min(progress / duration, 1) * 100 : 0}% 4px, 100% 4px` }} 
+                            style={{ backgroundSize: `${duration > 0 ? Math.min(progress / duration, 1) * 100 : 0}% 4px, 100% 4px` }}
                             disabled={!activeVideo || duration === 0}
                             onChange={event => seekTo(Number(event.target.value))}
                         />
                         <span>{formatTime(duration)}</span>
                     </div>
-                </div>
+                </div>}
 
                 {playerError && <p className="listening-scene__notice" role="alert">{playerError}</p>}
             </section>
@@ -413,6 +435,7 @@ export function ListeningRoom({ term }: ListeningRoomProps) {
                     term={term}
                     activeId={activeVideo?.id}
                     unavailable={unavailable}
+                    playing={playing}
                     queuedIds={queuedIds}
                     onPlay={playVideo}
                     onAdd={addToQueue}
