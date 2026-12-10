@@ -11,7 +11,7 @@ export class YouTubeController {
     }
 
     @Get('search')
-    public search(@Query('q') query: string) {
+    public search(@Query('q') query: unknown) {
         return this._youtubeService.search(query);
     }
 

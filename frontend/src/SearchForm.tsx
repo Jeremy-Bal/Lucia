@@ -1,14 +1,11 @@
 import type { FormEvent, KeyboardEvent } from 'react';
 import { useEffect, useId, useState } from 'react';
+import { API_URL } from './api';
 
 interface SearchFormProps {
     term: string;
     onSearch: (term: string) => void;
 }
-
-const API_URL = import.meta.env.DEV
-    ? 'http://127.0.0.1:3000'
-    : import.meta.env.VITE_API_URL;
 
 export function SearchForm({ term, onSearch }: SearchFormProps) {
     const listId = useId();

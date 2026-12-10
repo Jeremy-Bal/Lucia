@@ -43,12 +43,11 @@ export function AppRoutes() {
 
   return (
     <div className={isListeningRoom ? 'app app--listening' : 'app'}>
-      <AuroraBackground />
+      <AuroraBackground active={isListeningRoom} />
       <Routes>
         <Route element={<App headerSearch={isListeningRoom ? searchForm : undefined} />}>
 
-          <Route index element={<Home search={searchForm} onOpenScene={id => navigate(`/ecoute?${new URLSearchParams({ scene: id })}`)} />
-          } />
+          <Route index element={<Home search={searchForm} onOpenScene={id => navigate(`/ecoute?${new URLSearchParams({ scene: id })}`)} />} />
           <Route path="ecoute" element={<ListeningRoom key={scene?.id ?? 'search'} term={term} scene={scene} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

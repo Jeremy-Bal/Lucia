@@ -366,8 +366,9 @@ void main() {
 `;
 
 
-export function AuroraBackground() {
+export function AuroraBackground({ active }: { active: boolean }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const setPlaybackActive = useRef<((active: boolean) => void) | null>(null);
 
     useEffect(() => {
         const element = canvasRef.current;
@@ -491,6 +492,7 @@ export function AuroraBackground() {
 
         let previous: number | null = null;
         let frame = 0;
+        let playbackActive = false;
 
         // B — Colle ici les lignes 605 à 651 et 672 à 687 de ton aurore.html.
         const packed = ['Placement', 'Emission', 'Accent', 'Shape', 'Motion']
@@ -527,6 +529,8 @@ export function AuroraBackground() {
             gl.uniform4f(uniforms.Gaps, c.gapAmount / 100, c.gapSize / 100, c.gapLight / 100, c.centralBanks)
         }
         function draw() {
+            if (!playbackActive || document.hidden) return;
+
             const ratio = Math.min(window.devicePixelRatio || 1, 1, 1280 / Math.max(canvas.clientWidth, canvas.clientHeight))
             const width = Math.max(1, Math.round(canvas.clientWidth * ratio))
             const height = Math.max(1, Math.round(canvas.clientHeight * ratio))
@@ -562,18 +566,22 @@ export function AuroraBackground() {
         function updatePlayback() {
             cancelAnimationFrame(frame);
             previous = null;
-            if (document.hidden) return;
+            if (!playbackActive || document.hidden) return;
             draw();
             if (!motion.matches) frame = requestAnimationFrame(animate);
         }
 
         uploadSettings();
+        setPlaybackActive.current = active => {
+            playbackActive = active;
+            updatePlayback();
+        };
         resize.observe(canvas);
         motion.addEventListener('change', updatePlayback);
         document.addEventListener('visibilitychange', updatePlayback);
-        updatePlayback();
 
         return () => {
+            setPlaybackActive.current = null;
             cancelAnimationFrame(frame);
             resize.disconnect();
             motion.removeEventListener('change', updatePlayback);
@@ -583,6 +591,10 @@ export function AuroraBackground() {
             gl.deleteProgram(program);
         };
     }, []);
+
+    useEffect(() => {
+        setPlaybackActive.current?.(active);
+    }, [active]);
 
     return <canvas ref={canvasRef} className="aurora-background" aria-hidden="true" />;
 }

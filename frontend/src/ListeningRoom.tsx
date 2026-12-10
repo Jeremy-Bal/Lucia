@@ -195,12 +195,10 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
 
         setHistory(current => current.slice(0, -1));
 
-        if (activeVideo) {
-            setQueue(current => [
-                activeVideo,
-                ...current.filter(video => video.id !== activeVideo.id)
-            ]);
-        }
+        setQueue(current => {
+            const remaining = current.filter(video => video.id !== previousVideo.id && video.id !== activeVideo?.id);
+            return activeVideo && activeVideo.id !== previousVideo.id ? [activeVideo, ...remaining] : remaining;
+        });
 
         changeVideo(previousVideo);
     }

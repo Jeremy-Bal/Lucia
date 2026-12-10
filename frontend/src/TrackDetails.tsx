@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { API_URL } from './api';
 import type { YouTubeVideo } from './youtube.types';
 
 interface VideoDetails {
@@ -16,7 +17,6 @@ interface VideoComment {
     publishedAt: string;
 }
 
-const API_URL = import.meta.env.DEV ? 'http://127.0.0.1:3000' : import.meta.env.VITE_API_URL;
 const compactNumber = new Intl.NumberFormat('fr-FR', { notation: 'compact' });
 const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 

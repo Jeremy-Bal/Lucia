@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
+import { API_URL } from './api';
 
 type Session = { authenticated: false } | {
     authenticated: true;
     user: { id: string; name: string | null };
 };
 
-const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:3000';
-const googleAuthUrl = `${apiUrl.replace(/\/+$/, '')}/auth/google`;
+const googleAuthUrl = `${API_URL}/auth/google`;
 const callbackErrors = new Map([
     ['expired', 'La connexion a expiré. Réessaie.'],
     ['denied', 'Connexion Google annulée.'],

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { API_URL } from './api';
 import type { YouTubeVideo } from './youtube.types';
 
 interface SearchResultsProps {
@@ -10,10 +11,6 @@ interface SearchResultsProps {
   onPlay: (video: YouTubeVideo) => void;
   onAdd: (video: YouTubeVideo) => void;
 }
-
-const API_URL = import.meta.env.DEV
-  ? 'http://127.0.0.1:3000'
-  : import.meta.env.VITE_API_URL;
 
 function formatDuration(duration?: string): string {
   if (!duration) return '';

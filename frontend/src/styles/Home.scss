@@ -40,7 +40,7 @@
 
     h1 {
         font-size: clamp(1.75rem, 3.2vw, 3rem);
-        font-family: $home-font-family;
+        font-family: v.$home-font-family;
         font-weight: 500;
         line-height: 1.05;
         letter-spacing: normal;

@@ -47,10 +47,20 @@ interface CommentSnippet {
 interface VideoCommentsResult {
     items: Array<{ snippet: { topLevelComment: { id: string; snippet: CommentSnippet; }; }; }>;
 }
-@Injectable()
 
+interface SearchCacheEntry {
+    result: Promise<Video[]>;
+    expiresAt: number;
+}
+
+const SEARCH_CACHE_TTL_MS = 60_000;
+const SEARCH_CACHE_MAX_ENTRIES = 100;
+
+@Injectable()
 export class YouTubeService {
-    constructor(private readonly configService: ConfigService) { }
+    private readonly _searchCache = new Map<string, SearchCacheEntry>();
+
+    public constructor(private readonly _configService: ConfigService) { }
 
     public async suggestions(query: string): Promise<Array<string>> {
         if (typeof query !== 'string') return [];
@@ -88,37 +98,35 @@ export class YouTubeService {
         }
     }
 
-    public async search(query: string): Promise<Video[]> {
-        const data = await this._request<SearchResult>('search', {
-            part: 'snippet',
-            type: 'video',
-            videoCategoryId: '10',
-            videoEmbeddable: 'true',
-            videoSyndicated: 'true',
-            maxResults: '12',
-            q: query
-        });
+    public async search(query: unknown): Promise<Video[]> {
+        const value = typeof query === 'string' ? query.trim() : '';
+        if (!value || value.length > 200) {
+            throw new BadRequestException('La recherche doit contenir entre 1 et 200 caractères.');
+        }
 
-        const videos = data.items
-            .filter(item => item.id.videoId)
-            .map(item => this._toVideo(item.id.videoId, item.snippet));
+        const cached = this._searchCache.get(value);
+        if (cached && cached.expiresAt > Date.now()) return cached.result;
 
-        if (!videos.length) return videos;
+        this._searchCache.delete(value);
+        if (this._searchCache.size >= SEARCH_CACHE_MAX_ENTRIES) {
+            const oldest = this._searchCache.keys().next().value;
+            if (oldest !== undefined) this._searchCache.delete(oldest);
+        }
 
-        const details = await this._request<DurationResult>('videos', {
-            part: 'contentDetails',
-            id: videos.map(video => video.id).join(','),
-            fields: 'items(id,contentDetails/duration)'
-        }).catch(() => null);
+        const entry: SearchCacheEntry = {
+            result: this._searchYouTube(value),
+            expiresAt: Infinity
+        };
+        this._searchCache.set(value, entry);
 
-        if (!details) return videos;
-
-        const durations = new Map(details.items.map(item => [item.id, item.contentDetails.duration]));
-
-        return videos.map(video => {
-            const duration = durations.get(video.id);
-            return duration ? { ...video, duration } : video;
-        });
+        try {
+            const videos = await entry.result;
+            entry.expiresAt = Date.now() + SEARCH_CACHE_TTL_MS;
+            return videos;
+        } catch (error) {
+            if (this._searchCache.get(value) === entry) this._searchCache.delete(value);
+            throw error;
+        }
     }
 
     public async playlist(playlistId: string): Promise<Video[]> {
@@ -191,6 +199,39 @@ export class YouTubeService {
         }));
     }
 
+    private async _searchYouTube(query: string): Promise<Video[]> {
+        const data = await this._request<SearchResult>('search', {
+            part: 'snippet',
+            type: 'video',
+            videoCategoryId: '10',
+            videoEmbeddable: 'true',
+            videoSyndicated: 'true',
+            maxResults: '12',
+            q: query
+        });
+
+        const videos = data.items
+            .filter(item => item.id.videoId)
+            .map(item => this._toVideo(item.id.videoId, item.snippet));
+
+        if (!videos.length) return videos;
+
+        const details = await this._request<DurationResult>('videos', {
+            part: 'contentDetails',
+            id: videos.map(video => video.id).join(','),
+            fields: 'items(id,contentDetails/duration)'
+        }).catch(() => null);
+
+        if (!details) return videos;
+
+        const durations = new Map(details.items.map(item => [item.id, item.contentDetails.duration]));
+
+        return videos.map(video => {
+            const duration = durations.get(video.id);
+            return duration ? { ...video, duration } : video;
+        });
+    }
+
     private _validateVideoId(videoId: string): void {
         if (!/^[\w-]{11}$/.test(videoId)) {
             throw new BadRequestException('Identifiant vidéo invalide.');
@@ -210,7 +251,7 @@ export class YouTubeService {
         resource: 'search' | 'playlistItems' | 'videos' | 'commentThreads',
         params: Record<string, string>
     ): Promise<T> {
-        const key = this.configService.get<string>('YOUTUBE_API_KEY');
+        const key = this._configService.get<string>('YOUTUBE_API_KEY');
 
         if (!key) {
             throw new ServiceUnavailableException('YOUTUBE_API_KEY manque dans le .env');
