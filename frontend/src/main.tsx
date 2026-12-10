@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router';
 import { AppRoutes } from './AppRoutes';
-import './styles/main.scss';
+import './styles/_main.scss';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

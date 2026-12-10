@@ -29,10 +29,6 @@
 
         &--active {
             background: color-mix(in srgb, var(--room-accent) 8%, transparent);
-
-            &:hover {
-                background: color-mix(in srgb, var(--room-accent) 12%, transparent);
-            }
         }
     }
 

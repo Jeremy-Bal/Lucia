@@ -8,10 +8,10 @@ interface AppProps {
 
 export default function App({ headerSearch }: AppProps) {
   return (
-    <div className={headerSearch ? 'app app--listening' : 'app'}>
+    <>
       <Header search={headerSearch} />
 
       <Outlet />
-    </div>
+    </>
   );
 }

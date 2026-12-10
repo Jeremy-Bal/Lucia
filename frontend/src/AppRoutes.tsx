@@ -7,6 +7,7 @@ import {
   useSearchParams
 } from 'react-router';
 import App from './App';
+import { AuroraBackground } from './AuroraBackground';
 import { Home } from './Home';
 import { ListeningRoom } from './ListeningRoom';
 import { SearchForm } from './SearchForm';
@@ -41,13 +42,17 @@ export function AppRoutes() {
   );
 
   return (
-    <Routes>
-      <Route element={<App headerSearch={isListeningRoom ? searchForm : undefined} />}>
-        <Route index element={<Home search={searchForm} onOpenScene={id => navigate(`/ecoute?${new URLSearchParams({ scene: id })}`)} />
-        } />
-        <Route path="ecoute" element={<ListeningRoom key={scene?.id ?? 'search'} term={term} scene={scene} />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <div className={isListeningRoom ? 'app app--listening' : 'app'}>
+      <AuroraBackground />
+      <Routes>
+        <Route element={<App headerSearch={isListeningRoom ? searchForm : undefined} />}>
+
+          <Route index element={<Home search={searchForm} onOpenScene={id => navigate(`/ecoute?${new URLSearchParams({ scene: id })}`)} />
+          } />
+          <Route path="ecoute" element={<ListeningRoom key={scene?.id ?? 'search'} term={term} scene={scene} />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </div>
   );
 }

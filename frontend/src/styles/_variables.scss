@@ -17,7 +17,6 @@ $home-gutter: clamp(1.25rem, 3vw, 3rem); // ← Marge de l’accueil
 $content-width: 100rem;
 $search-width: 36rem;
 $control-size: 2.75rem;
-$radius-card: 1rem;
 $radius-pill: 999px;
 
 // Responsive
@@ -26,4 +25,3 @@ $breakpoint-mobile: 40rem;
 
 $scene-background: url('/home/bg.webp');
 $home-background: $scene-background;
-$listening-background: $scene-background;
