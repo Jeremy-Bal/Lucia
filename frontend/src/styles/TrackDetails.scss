@@ -94,13 +94,6 @@
             font-size: 0.875rem;
         }
 
-        img {
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 50%;
-            object-fit: cover;
-        }
-
         time {
             display: inline-block;
             margin-inline-start: 0.375rem;
@@ -110,6 +103,21 @@
 
         p {
             white-space: pre-wrap;
+        }
+    }
+
+    &__avatar {
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 50%;
+        object-fit: cover;
+
+        &--fallback {
+            display: grid;
+            place-items: center;
+            background: v.$surface-hover;
+            color: v.$text;
+            font-weight: 600;
         }
     }
 }

@@ -60,6 +60,9 @@ const playbackIcons = {
     volume: (
         <path d="M2 9h4l5-4v14l-5-4H2zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
     ),
+    muted: (
+        <path d="M2 9h4l5-4v14l-5-4H2zM15 9l6 6m0-6-6 6" />
+    ),
     queue: (
         <path d="M2 4h20M2 11h11M2 18h11m3-10v11l7-5.5z" />
     )
@@ -123,12 +126,14 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     });
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(70);
+    const [muted, setMuted] = useState(false);
     const [playerError, setPlayerError] = useState('');
     const [queueOpen, setQueueOpen] = useState(false);
     const [shuffle, setShuffle] = useState(false);
     const [repeat, setRepeat] = useState(false);
 
     const queuedIds = new Set(queue.map(video => video.id));
+    const effectiveVolume = muted ? 0 : volume;
 
     useEffect(() => {
         const saved: SavedTrack = { term, sceneId, video: activeVideo, position: progress };
@@ -254,8 +259,16 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     }
 
     function changeVolume(value: number) {
+        if (value === 0) {
+            setMuted(true);
+            playerRef.current?.mute();
+            return;
+        }
+
         setVolume(value);
+        setMuted(false);
         playerRef.current?.setVolume(value);
+        playerRef.current?.unMute();
     }
 
     function handlePlayerError(video: YouTubeVideo, code: number) {
@@ -365,15 +378,23 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                     </div>
 
                     <div className="playback-bar__extras">
-                        <PlaybackIcon name="volume" />
+                        <button
+                            type="button"
+                            aria-label="Mode muet"
+                            aria-pressed={muted}
+                            title={muted ? 'Rétablir le son' : 'Couper le son'}
+                            onClick={() => changeVolume(muted ? volume : 0)}
+                        >
+                            <PlaybackIcon name={muted ? 'muted' : 'volume'} />
+                        </button>
                         <input
                             type="range"
                             aria-label="Volume"
-                            aria-valuetext={`${volume} %`}
+                            aria-valuetext={muted ? 'Son coupé' : `${volume} %`}
                             min={0}
                             max={100}
-                            value={volume}
-                            style={{ backgroundSize: `${volume}% 4px, 100% 4px` }}
+                            value={effectiveVolume}
+                            style={{ backgroundSize: `${effectiveVolume}% 4px, 100% 4px` }}
                             onChange={event => changeVolume(Number(event.target.value))}
                         />
                         <button
@@ -422,6 +443,8 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
 
                             playerRef.current = player;
                             player.setVolume(volume);
+                            if (muted) player.mute();
+                            else player.unMute();
 
                             if (progress > 0) {
                                 player.loadVideoById(id, progress);
@@ -469,6 +492,7 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
 
             {term && (
                 <SearchResults
+                    key={term}
                     term={term}
                     activeId={activeVideo?.id}
                     unavailable={unavailable}

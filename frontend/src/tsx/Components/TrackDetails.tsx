@@ -17,6 +17,8 @@ interface VideoComment {
     publishedAt: string;
 }
 
+type OpenTrackSection = 'description' | 'comments' | null;
+
 const compactNumber = new Intl.NumberFormat('fr-FR', { notation: 'compact' });
 const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 
@@ -25,8 +27,11 @@ export function TrackDetails({ video }: { video: YouTubeVideo }) {
     const [comments, setComments] = useState<Array<VideoComment> | null>(null);
     const [detailsError, setDetailsError] = useState('');
     const [commentsError, setCommentsError] = useState('');
-    const [showDescription, setShowDescription] = useState(false);
-    const [showComments, setShowComments] = useState(false);
+    const [openSection, setOpenSection] = useState<OpenTrackSection>('comments');
+    const [failedAvatars, setFailedAvatars] = useState<Set<string>>(() => new Set());
+
+    const showDescription = openSection === 'description';
+    const showComments = openSection === 'comments';
 
     const videoUrl = `${API_URL}/youtube/video/${encodeURIComponent(video.id)}`;
 
@@ -55,8 +60,6 @@ export function TrackDetails({ video }: { video: YouTubeVideo }) {
         const controller = new AbortController();
 
         async function loadComments() {
-            setCommentsError('');
-
             try {
                 const response = await fetch(`${videoUrl}/comments`, { signal: controller.signal });
                 if (response.status === 404) throw new Error('Commentaires indisponibles pour cette vidéo.');
@@ -108,7 +111,7 @@ export function TrackDetails({ video }: { video: YouTubeVideo }) {
                                 type="button"
                                 aria-expanded={showDescription}
                                 aria-controls="track-description"
-                                onClick={() => setShowDescription(!showDescription)}
+                                onClick={() => setOpenSection(showDescription ? null : 'description')}
                             >
                                 {showDescription ? 'Voir moins' : 'Voir plus'}
                             </button>
@@ -118,7 +121,10 @@ export function TrackDetails({ video }: { video: YouTubeVideo }) {
                             type="button"
                             aria-expanded={showComments}
                             aria-controls={showComments ? 'track-comments' : undefined}
-                            onClick={() => setShowComments(!showComments)}
+                            onClick={() => {
+                                if (!showComments) setCommentsError('');
+                                setOpenSection(showComments ? null : 'comments');
+                            }}
                         >
                             Commentaires
                         </button>
@@ -136,7 +142,19 @@ export function TrackDetails({ video }: { video: YouTubeVideo }) {
                         <ul>
                             {comments.map(comment => (
                                 <li key={comment.id}>
-                                    <img src={comment.avatar} alt="" loading="lazy" />
+                                    {comment.avatar && !failedAvatars.has(comment.avatar) ? (
+                                        <img
+                                            className="track-details__avatar"
+                                            src={comment.avatar}
+                                            alt=""
+                                            loading="lazy"
+                                            onError={() => setFailedAvatars(current => new Set(current).add(comment.avatar))}
+                                        />
+                                    ) : (
+                                        <span className="track-details__avatar track-details__avatar--fallback" aria-hidden="true">
+                                            {Array.from(comment.author.trim().replace(/^@+/, ''))[0]?.toLocaleUpperCase('fr-FR') || '?'}
+                                        </span>
+                                    )}
                                     <div>
                                         <strong>{comment.author}</strong>
                                         <time dateTime={comment.publishedAt}>{shortDate.format(new Date(comment.publishedAt))}</time>

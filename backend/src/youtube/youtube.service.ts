@@ -21,6 +21,14 @@ export interface Video {
 
 interface SearchResult {
     items: Array<{ id: { videoId: string }; snippet: VideoSnippet; }>;
+    nextPageToken?: string;
+    prevPageToken?: string;
+}
+
+export interface SearchPage {
+    videos: Video[];
+    nextPageToken?: string;
+    prevPageToken?: string;
 }
 
 interface DurationResult {
@@ -49,12 +57,13 @@ interface VideoCommentsResult {
 }
 
 interface SearchCacheEntry {
-    result: Promise<Video[]>;
+    result: Promise<SearchPage>;
     expiresAt: number;
 }
 
 const SEARCH_CACHE_TTL_MS = 60_000;
 const SEARCH_CACHE_MAX_ENTRIES = 100;
+const SEARCH_BATCH_SIZE = '25';
 
 @Injectable()
 export class YouTubeService {
@@ -98,33 +107,43 @@ export class YouTubeService {
         }
     }
 
-    public async search(query: unknown): Promise<Video[]> {
+    public async search(query: unknown, pageToken?: unknown): Promise<Video[] | SearchPage> {
         const value = typeof query === 'string' ? query.trim() : '';
         if (!value || value.length > 200) {
             throw new BadRequestException('La recherche doit contenir entre 1 et 200 caractères.');
         }
 
-        const cached = this._searchCache.get(value);
+        if (pageToken !== undefined && (typeof pageToken !== 'string' || pageToken.length > 1024)) {
+            throw new BadRequestException('Page de résultats invalide.');
+        }
+
+        const key = JSON.stringify([value, pageToken]);
+        const page = await this._getSearchPage(key, value, pageToken);
+        return pageToken === undefined ? page.videos : page;
+    }
+
+    private async _getSearchPage(key: string, query: string, pageToken?: string): Promise<SearchPage> {
+        const cached = this._searchCache.get(key);
         if (cached && cached.expiresAt > Date.now()) return cached.result;
 
-        this._searchCache.delete(value);
+        this._searchCache.delete(key);
         if (this._searchCache.size >= SEARCH_CACHE_MAX_ENTRIES) {
             const oldest = this._searchCache.keys().next().value;
             if (oldest !== undefined) this._searchCache.delete(oldest);
         }
 
         const entry: SearchCacheEntry = {
-            result: this._searchYouTube(value),
+            result: this._searchYouTube(query, pageToken),
             expiresAt: Infinity
         };
-        this._searchCache.set(value, entry);
+        this._searchCache.set(key, entry);
 
         try {
-            const videos = await entry.result;
+            const page = await entry.result;
             entry.expiresAt = Date.now() + SEARCH_CACHE_TTL_MS;
-            return videos;
+            return page;
         } catch (error) {
-            if (this._searchCache.get(value) === entry) this._searchCache.delete(value);
+            if (this._searchCache.get(key) === entry) this._searchCache.delete(key);
             throw error;
         }
     }
@@ -199,14 +218,15 @@ export class YouTubeService {
         }));
     }
 
-    private async _searchYouTube(query: string): Promise<Video[]> {
+    private async _searchYouTube(query: string, pageToken?: string): Promise<SearchPage> {
         const data = await this._request<SearchResult>('search', {
             part: 'snippet',
             type: 'video',
             videoCategoryId: '10',
             videoEmbeddable: 'true',
             videoSyndicated: 'true',
-            maxResults: '12',
+            maxResults: pageToken === undefined ? '12' : SEARCH_BATCH_SIZE,
+            ...(pageToken ? { pageToken } : {}),
             q: query
         });
 
@@ -214,7 +234,8 @@ export class YouTubeService {
             .filter(item => item.id.videoId)
             .map(item => this._toVideo(item.id.videoId, item.snippet));
 
-        if (!videos.length) return videos;
+        const page: SearchPage = { videos, nextPageToken: data.nextPageToken, prevPageToken: data.prevPageToken };
+        if (!videos.length) return page;
 
         const details = await this._request<DurationResult>('videos', {
             part: 'contentDetails',
@@ -222,14 +243,15 @@ export class YouTubeService {
             fields: 'items(id,contentDetails/duration)'
         }).catch(() => null);
 
-        if (!details) return videos;
+        if (!details) return page;
 
         const durations = new Map(details.items.map(item => [item.id, item.contentDetails.duration]));
 
-        return videos.map(video => {
+        page.videos = videos.map(video => {
             const duration = durations.get(video.id);
             return duration ? { ...video, duration } : video;
         });
+        return page;
     }
 
     private _validateVideoId(videoId: string): void {

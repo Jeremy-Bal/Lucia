@@ -12,6 +12,14 @@ interface SearchResultsProps {
   onAdd: (video: YouTubeVideo) => void;
 }
 
+interface SearchPage {
+  videos: Array<YouTubeVideo>;
+  nextPageToken?: string;
+  prevPageToken?: string;
+}
+
+const resultsPerPage = 5;
+
 function formatDuration(duration?: string): string {
   if (!duration) return '';
 
@@ -43,7 +51,9 @@ export function SearchResults({
   onPlay,
   onAdd
 }: SearchResultsProps) {
-  const [videos, setVideos] = useState<Array<YouTubeVideo>>([]);
+  const [page, setPage] = useState<SearchPage | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [pageRequest, setPageRequest] = useState({ token: '', fromEnd: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -51,21 +61,23 @@ export function SearchResults({
     const controller = new AbortController();
 
     async function searchVideos() {
-      setLoading(true);
-      setError('');
-      setVideos([]);
-
       try {
-        const params = new URLSearchParams({ q: term });
+        const params = new URLSearchParams({ q: term, pageToken: pageRequest.token });
         const response = await fetch(`${API_URL}/youtube/search?${params}`, {
           signal: controller.signal
         });
 
         if (!response.ok) throw new Error();
 
-        const results: Array<YouTubeVideo> = await response.json();
+        const results: SearchPage | Array<YouTubeVideo> = await response.json();
+        if (controller.signal.aborted) return;
 
-        if (!controller.signal.aborted) setVideos(results);
+        const batch: SearchPage = Array.isArray(results) ? { videos: results } : results;
+        if (!Array.isArray(batch?.videos)) throw new Error();
+
+        const lastOffset = Math.floor(Math.max(0, batch.videos.length - 1) / resultsPerPage) * resultsPerPage;
+        setOffset(pageRequest.fromEnd ? lastOffset : 0);
+        setPage(batch);
       } catch {
         if (!controller.signal.aborted) {
           setError('Impossible de charger les résultats YouTube.');
@@ -78,13 +90,44 @@ export function SearchResults({
     void searchVideos();
 
     return () => controller.abort();
-  }, [term]);
+  }, [pageRequest, term]);
 
+  const nextOffset = offset + resultsPerPage;
+  const hasNextLocalPage = nextOffset < (page?.videos.length ?? 0);
+  const videos = page?.videos.slice(offset, nextOffset) ?? [];
   const visibleVideos = videos.filter(video => !unavailable.has(video.id));
+  const hasPreviousPage = offset > 0 || Boolean(page?.prevPageToken);
+  const hasNextPage = hasNextLocalPage || Boolean(page?.nextPageToken);
+
+  function openPage(direction: 'previous' | 'next') {
+    if (loading) return;
+
+    const previous = direction === 'previous';
+    if (previous ? offset > 0 : hasNextLocalPage) {
+      setError('');
+      setOffset(previous ? offset - resultsPerPage : nextOffset);
+      return;
+    }
+
+    const token = previous ? page?.prevPageToken : page?.nextPageToken;
+    if (!token) return;
+    setLoading(true);
+    setError('');
+    setPageRequest({ token, fromEnd: previous });
+  }
 
   return (
     <section className="search-results" aria-label={`Résultats YouTube pour « ${term} »`}>
-      <h2>Résultats YouTube</h2>
+      <header className="search-results__header">
+        <h2>Résultats YouTube</h2>
+
+        {(hasPreviousPage || hasNextPage) && (
+          <nav className="search-results__pagination" aria-label="Pages de résultats YouTube">
+            <button type="button" aria-label="Page précédente" disabled={loading || !hasPreviousPage} onClick={() => openPage('previous')} />
+            <button type="button" aria-label="Page suivante" disabled={loading || !hasNextPage} onClick={() => openPage('next')} />
+          </nav>
+        )}
+      </header>
 
       {loading && <p role="status">Recherche en cours…</p>}
       {error && <p role="alert">{error}</p>}
@@ -148,6 +191,7 @@ export function SearchResults({
           })}
         </ul>
       )}
+
     </section>
   );
 }

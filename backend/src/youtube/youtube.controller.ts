@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { YouTubeService } from './youtube.service.js';
+import { YouTubeService, type SearchPage, type Video } from './youtube.service.js';
 
 @Controller('youtube')
 export class YouTubeController {
@@ -11,8 +11,8 @@ export class YouTubeController {
     }
 
     @Get('search')
-    public search(@Query('q') query: unknown) {
-        return this._youtubeService.search(query);
+    public search(@Query('q') query: unknown, @Query('pageToken') pageToken?: unknown): Promise<Video[] | SearchPage> {
+        return this._youtubeService.search(query, pageToken);
     }
 
     @Get('playlist/:playlistId')

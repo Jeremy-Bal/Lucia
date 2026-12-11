@@ -2,7 +2,7 @@
 
 .app--listening {
     --room-gutter: clamp(1rem, 2.5vw, 2.5rem);
-    --room-accent: #F28D1A;
+    --room-accent: #{v.$accent-orange};
     --room-ink: #271712;
 
     &::before {
@@ -13,7 +13,7 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 39rem) minmax(0, 1fr);
         gap: 1rem;
-        padding: 1rem var(--room-gutter) 1.5rem;
+        padding: 3.5rem var(--room-gutter) 3.5rem;
 
         .wordmark {
             justify-self: start;
@@ -21,11 +21,16 @@
 
         .search-form {
             max-width: none;
-            border-color: rgb(255 243 231 / 10%);
-            background: rgb(255 243 231 / 8%);
+            --search-border-color: rgb(255 243 231 / 10%);
+            background: v.$surface-translucent;
+
+            &:focus-within {
+                box-shadow: 0 0 0 1px var(--room-accent),
+                    0 0 0.75rem rgb(242 141 26 / 24%);
+            }
         }
 
-        .search-form button::before {
+        .search-form__submit::before {
             background: #f6dfc9;
         }
 
@@ -36,18 +41,21 @@
 }
 
 .listening-room {
+    --listening-gap: clamp(1rem, 2vw, 2rem);
+    --sidebar-width: max(17rem, calc((100% - var(--listening-gap)) / 3.4));
+    --sidebar-slide: 300ms cubic-bezier(0.2, 0.7, 0.3, 1);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'scene' 'results';
     align-content: start;
-    gap: clamp(1rem, 2vw, 2rem);
+    gap: var(--listening-gap);
     width: 100%;
     max-width: v.$content-width;
     margin-inline: auto;
     padding: 0 var(--room-gutter) 2rem;
 
     &--with-track {
-        grid-template-columns: minmax(0, 2.4fr) minmax(17rem, 1fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, var(--sidebar-width));
         grid-template-areas: 'scene sidebar' 'results sidebar';
         grid-template-rows: auto 1fr;
     }
@@ -69,7 +77,7 @@
     min-width: 0;
     align-self: start;
     overflow: hidden;
-    border-radius: 1.25rem;
+    border-radius: 0.25rem;
     background:
         linear-gradient(180deg, rgb(29 14 12 / 8%) 40%, rgb(29 14 12 / 64%)),
         var(--scene-image, url('/home/community-4.webp')) center 53% / cover no-repeat;
@@ -106,10 +114,10 @@
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 0.25rem 1rem;
-    padding: 0.5rem 1rem 0.75rem;
+    padding: 1rem 1rem 0.75rem;
     --slider-rail: #765643;
     color: #f8eadd;
-    background: linear-gradient(105deg, rgb(49 27 18 / 68%), rgb(65 35 20 / 58%));
+    background: rgba(16, 24, 36, 0.2);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
 
@@ -371,7 +379,52 @@
     display: grid;
     gap: 1rem;
     min-width: 0;
+    align-self: start;
     align-content: start;
+    background: v.$surface-translucent;
+    border-radius: 0 0 0.25rem 0.25rem;
+    animation: listening-sidebar-slide var(--sidebar-slide);
+
+    > .track-details {
+        position: relative;
+        border-radius: inherit;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            padding: 1px;
+            border-radius: inherit;
+            background: linear-gradient(180deg, transparent, #3a5265 2rem, #213442 100%);
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+    }
+}
+
+@keyframes listening-sidebar-slide {
+    from {
+        transform: translateX(-1rem);
+        overflow-x: clip;
+    }
+
+    to {
+        transform: translateX(0);
+        overflow-x: clip;
+    }
+}
+
+@keyframes listening-sidebar-space {
+    from {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0px);
+        column-gap: 0;
+    }
+
+    to {
+        grid-template-columns: minmax(0, 1fr) minmax(0, var(--sidebar-width));
+        column-gap: var(--listening-gap);
+    }
 }
 
 .listening-player {
@@ -386,6 +439,12 @@
         height: 100%;
         min-height: 200px;
         border: 0;
+    }
+}
+
+@media (width > 52rem) and (prefers-reduced-motion: no-preference) {
+    .listening-room--with-track {
+        animation: listening-sidebar-space var(--sidebar-slide);
     }
 }
 
@@ -432,5 +491,11 @@
         &__buttons {
             gap: 0.125rem;
         }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .listening-sidebar {
+        animation: none;
     }
 }

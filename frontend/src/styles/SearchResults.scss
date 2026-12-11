@@ -3,8 +3,16 @@
 .search-results {
     min-width: 0;
 
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.875rem;
+    }
+
     h2 {
-        margin: 0 0 0.875rem;
+        margin: 0;
         font-size: clamp(1.25rem, 1.9vw, 1.75rem);
         font-weight: 600;
     }
@@ -15,6 +23,45 @@
         margin: 0;
         padding: 0;
         list-style: none;
+    }
+
+    &__pagination {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 0.5rem;
+
+        button {
+            display: grid;
+            place-items: center;
+            width: v.$control-size;
+            height: v.$control-size;
+            padding: 0;
+            border: 1px solid v.$border;
+            border-radius: 50%;
+            background: v.$surface;
+
+            &::before {
+                content: '';
+                width: 0.5rem;
+                height: 0.5rem;
+                border-top: 2px solid currentColor;
+                border-right: 2px solid currentColor;
+                transform: translateX(-1px) rotate(45deg);
+            }
+
+            &:first-child::before {
+                transform: translateX(1px) rotate(-135deg);
+            }
+
+            &:hover:enabled {
+                background: v.$surface-hover;
+                color: var(--room-accent);
+            }
+
+            &:disabled {
+                opacity: 0.45;
+            }
+        }
     }
 
     &__item {

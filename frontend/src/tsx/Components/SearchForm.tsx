@@ -1,5 +1,5 @@
 import type { FormEvent, KeyboardEvent } from 'react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { API_URL } from '../../api';
 
 interface SearchFormProps {
@@ -9,6 +9,7 @@ interface SearchFormProps {
 
 export function SearchForm({ term, onSearch }: SearchFormProps) {
     const listId = useId();
+    const inputRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState(term);
     const [open, setOpen] = useState(false);
     const [choices, setChoices] = useState<Array<string>>([]);
@@ -98,6 +99,7 @@ export function SearchForm({ term, onSearch }: SearchFormProps) {
             <span className="search-icon" aria-hidden="true" />
 
             <input
+                ref={inputRef}
                 type="search"
                 role="combobox"
                 aria-label="Rechercher sur YouTube"
@@ -128,7 +130,22 @@ export function SearchForm({ term, onSearch }: SearchFormProps) {
                 }}
             />
 
-            <button type="submit" aria-label="Lancer la recherche sur YouTube" disabled={!value}>
+            {query && (
+                <button
+                    className="search-form__clear"
+                    type="button"
+                    aria-label="Effacer la recherche"
+                    onClick={() => {
+                        setQuery('');
+                        inputRef.current?.focus();
+                        closeSuggestions();
+                    }}
+                >
+                    <span aria-hidden="true">×</span>
+                </button>
+            )}
+
+            <button className="search-form__submit" type="submit" aria-label="Lancer la recherche sur YouTube" disabled={!value}>
                 <span className="search-play" aria-hidden="true" />
             </button>
 
