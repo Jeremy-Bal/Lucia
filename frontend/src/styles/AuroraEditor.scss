@@ -1,0 +1,42 @@
+@use './variables' as v;
+
+.sky-editor {
+    position: fixed;
+    left: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 20;
+    max-width: calc(100vw - 2rem);
+    border: 1px solid v.$border;
+    border-radius: 0.75rem;
+    background: v.$surface;
+    color: v.$text;
+    font-size: 0.85rem;
+
+    summary { padding: 0.65rem 1rem; cursor: pointer; }
+
+    &__body {
+        width: min(23rem, calc(100vw - 2.25rem));
+        max-height: 65dvh;
+        overflow: auto;
+        padding: 0 0.8rem 0.8rem;
+    }
+
+    &__actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-block: 0.5rem; }
+    button, select { background: v.$surface; color: inherit; border: 1px solid v.$border; border-radius: 0.35rem; padding: 0.3rem; }
+    button[aria-pressed='true'] { border-color: v.$accent; }
+    fieldset { margin: 0.65rem 0; min-width: 0; border: 1px solid v.$border; }
+    label { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 3.25rem; align-items: center; gap: 0.35rem; margin-block: 0.35rem; }
+    input { width: 100%; min-width: 0; accent-color: v.$accent; }
+    output { text-align: right; }
+}
+
+.app--revealing > .sky-editor {
+    display: none;
+}
+
+.app:not(.app--revealing):has(> .sky-editor[open]) > .aurora-background {
+    z-index: 19;
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+}

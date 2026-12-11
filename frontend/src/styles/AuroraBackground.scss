@@ -4,7 +4,7 @@
 }
 
 .aurora-background {
-    position: absolute;
+    position: fixed;
     inset: 0;
     z-index: -2;
     display: block;
@@ -12,6 +12,10 @@
     height: 100%;
     pointer-events: none;
     background: #070a0c;
+
+    &[data-transition] {
+        z-index: 1;
+    }
 }
 
 .aurora-background-toggle {
@@ -19,9 +23,4 @@
     right: 1rem;
     bottom: 1rem;
     z-index: 2;
-}
-
-.listening-room[data-background-only='true']
-    > :not(.aurora-background, .aurora-background-toggle) {
-    visibility: hidden;
 }

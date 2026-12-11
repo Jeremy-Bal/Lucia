@@ -78,8 +78,6 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     const playerRef = useRef<YouTubePlayer | null>(null);
     const roomRef = useRef<HTMLElement>(null);
 
-    const [backgroundOnly, setBackgroundOnly] = useState(false);
-
     const [initialVideoId, setInitialVideoId] = useState<string | undefined>(scene?.videoId);
     const requestedVideoId = useRef<string | null>(scene?.videoId ?? null);
     const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(() =>
@@ -244,15 +242,7 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
         <main
             ref={roomRef}
             className={activeVideo ? 'listening-room listening-room--with-track' : 'listening-room'}
-            data-background-only={backgroundOnly ? 'true' : undefined}
         >
-            <button
-                type="button"
-                className="aurora-background-toggle"
-                onClick={() => setBackgroundOnly(value => !value)}
-            >
-                {backgroundOnly ? 'Réafficher l’interface' : 'Voir le fond seul'}
-            </button>
             <section
                 className="listening-scene"
                 aria-label={scene?.scene ?? 'Scène d’écoute'}

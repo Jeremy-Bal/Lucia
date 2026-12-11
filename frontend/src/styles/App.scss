@@ -7,4 +7,26 @@
     min-height: 100svh;
     isolation: isolate;
     position: relative;
+
+    &__page {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &--revealing > &__page {
+        animation: page-appear 0.5s ease-out;
+    }
+}
+
+@keyframes page-appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app--revealing > .app__page {
+        animation-duration: 0s;
+    }
 }
