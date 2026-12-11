@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { API_URL } from './api';
-import type { YouTubeVideo } from './youtube.types';
+import { API_URL } from '../../api';
+import type { YouTubeVideo } from '../../youtube.types';
 
 interface VideoDetails {
     description: string;

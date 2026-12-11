@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router';
-import { Header } from './Header';
+import { Header } from './Components/Header';
 
 interface AppProps {
   headerSearch?: ReactNode;

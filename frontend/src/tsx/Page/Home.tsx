@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
-import { featured } from './community';
+import { featured } from '../../community';
 
 interface HomeProps {
     search: ReactNode;

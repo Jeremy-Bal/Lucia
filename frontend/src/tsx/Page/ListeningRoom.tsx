@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { YouTubePlayer } from 'react-youtube';
 import YouTube from 'react-youtube';
-import type { CommunityTrack } from './community';
-import { SearchResults } from './SearchResults';
-import { TrackDetails } from './TrackDetails';
-import type { YouTubeVideo } from './youtube.types';
+import type { CommunityTrack } from '../../community';
+import { SearchResults } from '../Components/SearchResults';
+import { TrackDetails } from '../Components/TrackDetails';
+import type { YouTubeVideo } from '../../youtube.types';
 
 interface ListeningRoomProps {
     term: string;
     scene?: CommunityTrack | undefined;
 }
+
+interface SavedTrack {
+    term: string;
+    sceneId: string | null;
+    video: YouTubeVideo | null;
+    position?: number;
+}
+
+const savedTrackKey = 'lucia.listening.track';
 
 const playerOptions = {
     width: '100%',
@@ -77,22 +86,41 @@ function PlaybackIcon({ name }: { name: keyof typeof playbackIcons }) {
 export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     const playerRef = useRef<YouTubePlayer | null>(null);
     const roomRef = useRef<HTMLElement>(null);
+    const sceneId = scene?.id ?? null;
 
-    const [initialVideoId, setInitialVideoId] = useState<string | undefined>(scene?.videoId);
-    const requestedVideoId = useRef<string | null>(scene?.videoId ?? null);
-    const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(() =>
-        scene ? {
+    const [savedTrack] = useState<SavedTrack | null>(() => {
+        try {
+            const stored = sessionStorage.getItem(savedTrackKey);
+            const saved: SavedTrack | null = stored ? JSON.parse(stored) : null;
+            if (saved?.term === term && saved.sceneId === sceneId) {
+                const video = saved.video;
+                if (video === null || (typeof video?.id === 'string' && typeof video.title === 'string' && typeof video.channel === 'string')) {
+                    return saved;
+                }
+            }
+        } catch { /* La lecture reste disponible si le stockage est inaccessible. */ }
+        return null;
+    });
+
+    const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(() => {
+        if (savedTrack) return savedTrack.video;
+        return scene ? {
             id: scene.videoId,
             title: scene.title,
             channel: scene.artist,
             thumbnail: scene.image
-        } : null
-    );
+        } : null;
+    });
+    const [initialVideoId, setInitialVideoId] = useState<string | undefined>(activeVideo?.id);
+    const requestedVideoId = useRef<string | null>(activeVideo?.id ?? null);
     const [queue, setQueue] = useState<Array<YouTubeVideo>>([]);
     const [history, setHistory] = useState<Array<YouTubeVideo>>([]);
     const [unavailable, setUnavailable] = useState<Set<string>>(() => new Set());
     const [playing, setPlaying] = useState(false);
-    const [progress, setProgress] = useState(0);
+    const [progress, setProgress] = useState(() => {
+        const position = savedTrack?.position;
+        return savedTrack?.video && typeof position === 'number' && Number.isFinite(position) && position > 0 ? position : 0;
+    });
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(70);
     const [playerError, setPlayerError] = useState('');
@@ -103,6 +131,13 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     const queuedIds = new Set(queue.map(video => video.id));
 
     useEffect(() => {
+        const saved: SavedTrack = { term, sceneId, video: activeVideo, position: progress };
+        try {
+            sessionStorage.setItem(savedTrackKey, JSON.stringify(saved));
+        } catch { /* La sauvegarde du morceau est facultative. */ }
+    }, [activeVideo, sceneId, term, progress]);
+
+    useEffect(() => {
         document.title = activeVideo ? `${activeVideo.title} · Lucia` : 'Lucia';
 
         return () => {
@@ -111,9 +146,10 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     }, [activeVideo]);
 
     useEffect(() => {
-        if (!playing) return;
+        if (!playing || !activeVideo) return;
 
         let cancelled = false;
+        const videoId = activeVideo.id;
 
         const intervalId = window.setInterval(async () => {
             const player = playerRef.current;
@@ -124,7 +160,7 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                 player.getDuration()
             ]);
 
-            if (cancelled || player !== playerRef.current) return;
+            if (cancelled || player !== playerRef.current || videoId !== requestedVideoId.current) return;
 
             setProgress(currentTime);
             setDuration(totalDuration);
@@ -134,7 +170,7 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
             cancelled = true;
             window.clearInterval(intervalId);
         };
-    }, [playing]);
+    }, [playing, activeVideo]);
 
     function changeVideo(video: YouTubeVideo | null) {
         requestedVideoId.current = video?.id ?? null;
@@ -387,7 +423,9 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                             playerRef.current = player;
                             player.setVolume(volume);
 
-                            if (id === initialVideoId) {
+                            if (progress > 0) {
+                                player.loadVideoById(id, progress);
+                            } else if (id === initialVideoId) {
                                 player.playVideo();
                             } else {
                                 player.loadVideoById(id);
@@ -396,15 +434,16 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                         onStateChange={async ({ target: player, data }) => {
                             if (player !== playerRef.current) return;
 
+                            const id = requestedVideoId.current;
                             setPlaying(data === 1);
                             const [currentTime, totalDuration] = await Promise.all([
                                 player.getCurrentTime(),
                                 player.getDuration()
                             ]);
 
-                            if (player !== playerRef.current) return;
+                            if (player !== playerRef.current || id !== requestedVideoId.current) return;
 
-                            setProgress(currentTime);
+                            if (data === 0 || data === 1 || data === 2) setProgress(currentTime);
                             setDuration(totalDuration);
                         }}
                         onEnd={({ target }) => {

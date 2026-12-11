@@ -1,6 +1,6 @@
 import type { FormEvent, KeyboardEvent } from 'react';
 import { useEffect, useId, useState } from 'react';
-import { API_URL } from './api';
+import { API_URL } from '../../api';
 
 interface SearchFormProps {
     term: string;

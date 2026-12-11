@@ -8,11 +8,11 @@ import {
   useSearchParams
 } from 'react-router';
 import App from './App';
-import { AuroraBackground } from './AuroraBackground';
-import { Home } from './Home';
-import { ListeningRoom } from './ListeningRoom';
-import { SearchForm } from './SearchForm';
-import { featured } from './community';
+import { AuroraBackground } from './Components/AuroraBackground';
+import { Home } from './Page/Home';
+import { ListeningRoom } from './Page/ListeningRoom';
+import { SearchForm } from './Components/SearchForm';
+import { featured } from '../community';
 
 const TRANSITION_MS = 2000;
 
@@ -22,22 +22,24 @@ export function AppRoutes() {
   const isListeningRoom = useMatch('/ecoute') !== null;
   const [visibleRoom, setVisibleRoom] = useState(isListeningRoom);
   const [revealingPage, setRevealingPage] = useState(false);
-  const transitioning = visibleRoom !== isListeningRoom
-    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const routeChanged = visibleRoom !== isListeningRoom;
+  const transitioning = routeChanged && !reducedMotion;
+
+  if (routeChanged && reducedMotion) {
+    setVisibleRoom(isListeningRoom);
+    setRevealingPage(false);
+  }
 
   useEffect(() => {
-    if (visibleRoom === isListeningRoom) return;
-    if (!transitioning) {
-      setVisibleRoom(isListeningRoom);
-      return;
-    }
+    if (!transitioning) return;
 
     const timer = window.setTimeout(() => {
       setVisibleRoom(isListeningRoom);
       setRevealingPage(true);
     }, TRANSITION_MS);
     return () => window.clearTimeout(timer);
-  }, [visibleRoom, isListeningRoom, transitioning]);
+  }, [isListeningRoom, transitioning]);
 
   const term = searchParams.get('q')?.trim() ?? '';
   const scene = featured.find(item => item.id === searchParams.get('scene'));

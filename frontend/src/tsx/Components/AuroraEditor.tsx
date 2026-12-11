@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { auroraGroups, cloudGroups, defaultAurora, initialScene, readScene, type Scene } from './auroraSettings';
+import { auroraGroups, cloudGroups, defaultAurora, initialScene, readScene, type Scene } from '../../auroraSettings';
 
 export interface SkyEditor {
     scene: Scene;

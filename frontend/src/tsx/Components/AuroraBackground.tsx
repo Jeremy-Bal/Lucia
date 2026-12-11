@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { initialScene, readScene, storageKey } from './auroraSettings';
+import { initialScene, readScene, storageKey } from '../../auroraSettings';
 import { AuroraEditor, type SkyEditor } from './AuroraEditor';
 
 function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader {
