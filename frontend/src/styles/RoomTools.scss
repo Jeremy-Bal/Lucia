@@ -1,0 +1,52 @@
+@use './variables' as v;
+
+.room-tools {
+    display: flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+    flex-wrap: wrap;
+
+    > small { font-size: 0.75rem; }
+
+    &__panel {
+        position: absolute;
+        bottom: calc(100% + 0.75rem);
+        left: 0.75rem;
+        width: min(19rem, 100% - 1.5rem);
+        max-height: min(16rem, 55svh);
+        padding: 0.75rem 1rem 1rem;
+        overflow: auto;
+        background: v.$room-panel;
+        border: 1px solid v.$room-line;
+        border-radius: v.$radius-lg;
+        -webkit-backdrop-filter: blur(v.$surface-blur);
+        backdrop-filter: blur(v.$surface-blur);
+        font-size: 0.875rem;
+        box-shadow: 0 0.625rem 2rem #0004;
+
+        header, > div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        > div {
+            flex-wrap: wrap;
+            gap: 0.25rem;
+            margin-top: 0.5rem;
+
+            button {
+                width: auto;
+                height: 2rem;
+                padding-inline: 0.45rem;
+                border-radius: v.$radius-sm;
+                background: v.$surface-translucent;
+                font-size: 0.8rem;
+            }
+        }
+    }
+}
+
+@media (max-width: 70rem) {
+    .room-tools { grid-column: 1; grid-row: 2; }
+}

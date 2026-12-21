@@ -161,6 +161,14 @@
     }
 }
 
+.app--listening .search-form__suggestions {
+    background: v.$room-panel;
+    border-color: v.$room-line;
+    border-radius: v.$radius-lg;
+    -webkit-backdrop-filter: blur(v.$surface-blur);
+    backdrop-filter: blur(v.$surface-blur);
+}
+
 @media (max-width: v.$breakpoint-mobile) {
     .search-form {
         gap: 0.625rem;

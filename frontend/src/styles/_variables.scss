@@ -10,6 +10,7 @@ $accent: #ffd196;
 $accent-orange: #f28d1a;
 $surface: rgb(16 24 36 / 84%);
 $surface-translucent: rgb(255 243 231 / 8%);
+$surface-blur: 14px;
 $surface-hover: #293747;
 $border: rgb(255 243 231 / 22%);
 
@@ -27,3 +28,16 @@ $breakpoint-mobile: 40rem;
 
 $scene-background: url('/home/bg.webp');
 $home-background: $scene-background;
+
+$room-secondary: #b7c3ce;
+$room-button: #fce3cb;
+$room-ink: #271712;
+$room-control-hover: rgb(255 243 231 / 10%);
+$room-control-size: 2rem;
+$room-icon-size: 1.125rem;
+$room-primary-size: 2.25rem;
+$room-panel: rgb(10 22 34 / 92%);
+$room-line: rgb(255 255 255 / 15%);
+$radius-sm: 0.5rem;
+$radius-md: 0.75rem;
+$radius-lg: 1rem;

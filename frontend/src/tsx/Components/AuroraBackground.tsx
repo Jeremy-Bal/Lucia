@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
-import { initialScene, readScene, storageKey } from '../../auroraSettings';
+import { initialScene, readScene, storageKey, type Scene } from '../../auroraSettings';
 import { AuroraEditor, type SkyEditor } from './AuroraEditor';
 
 function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader {
@@ -30,6 +30,7 @@ const fragmentShader = `
 precision highp float;
 uniform vec2 uResolution;
 uniform float uReveal;
+uniform vec2 uRain;
 #define MAX_AURORAS 8
 uniform int uCount;
 uniform vec4 uPlacement[MAX_AURORAS], uEmission[MAX_AURORAS], uAccent[MAX_AURORAS];
@@ -408,12 +409,27 @@ void main() {
   vec3 color = mix(sky, cloudColor(cloudUv, aspect, sky, bounce, lowerLight, sourceX), midEntrance);
   vec3 foreground = foregroundClouds(frontUv, aspect, color, lowerLight, lowX / max(lowTotal, 0.0001));
   color = mix(color, foreground, nearEntrance);
+  if (uRain.x > 0.0) {
+    vec2 p = gl_FragCoord.xy / uResolution.y;
+    p.x -= p.y * 0.14;
+    // Une traînée par bande, espacée selon l'intensité et légèrement décalée.
+    float density = max(190.0 * uRain.x, 6.0 / viewportAspect);
+    float lane = floor(p.x * density);
+    float seed = hash(vec2(lane, 3.0));
+    float offset = 0.5 + 0.4 * (hash(vec2(lane, 7.0)) - 0.5);
+    float distance = abs(fract(p.x * density) - offset) / density;
+    float drop = fract(p.y * 4.0 + uRain.y * (2.5 + seed * 2.0) + seed * 71.0);
+    float streak = 1.0 - smoothstep(0.0, 0.07, drop);
+    streak *= 1.0 - smoothstep(0.0, 0.24 / 190.0, distance);
+    float strength = min(1.0, 190.0 * uRain.x / density);
+    color += vec3(0.18, 0.23, 0.28) * streak * strength * nearEntrance;
+  }
   gl_FragColor = vec4(1.0 - exp(-color) + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }
 `;
 
 
-export function AuroraBackground({ active, transitionMs }: { active: boolean; transitionMs: number }) {
+export function AuroraBackground({ active, transitionMs, sky, skyRef }: { active: boolean; transitionMs: number; sky: string | null; skyRef: RefObject<Scene | null> }) {
     const [editor, setEditor] = useState<SkyEditor | null>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const setPlaybackActive = useRef<((active: boolean, transitionMs: number) => void) | null>(null);
@@ -428,7 +444,7 @@ export function AuroraBackground({ active, transitionMs }: { active: boolean; tr
         const canvas = element;
         const gl = context;
 
-        const limit = Math.min(8, Math.floor((gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) - 11) / 5));
+        const limit = Math.min(8, Math.floor((gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) - 12) / 5));
         if (limit < 1) return;
 
         const program = gl.createProgram();
@@ -523,10 +539,12 @@ export function AuroraBackground({ active, transitionMs }: { active: boolean; tr
         gl.uniform1i(gl.getUniformLocation(program, 'uCloudNoise'), 0)
         let scene = initialScene(limit);
         try {
-            const saved = localStorage.getItem(storageKey);
+            const saved = sky || localStorage.getItem(storageKey);
             if (saved) scene = readScene(saved, limit);
         } catch { /* Utiliser la scène initiale si la sauvegarde est indisponible. */ }
 
+        skyRef.current = scene;
+        let rainTime = 0;
         let paused = false;
         let previous: number | null = null;
         let frame = 0;
@@ -537,7 +555,7 @@ export function AuroraBackground({ active, transitionMs }: { active: boolean; tr
         // B — Colle ici les lignes 605 à 651 et 672 à 687 de ton aurore.html.
         const packed = ['Placement', 'Emission', 'Accent', 'Shape', 'Motion']
         const buffers = Object.fromEntries(packed.map(key => [key, new Float32Array(limit * 4)]))
-        const names = ['Resolution', 'Reveal', 'Count', 'CloudPlacement', 'Wind', 'RearBank', 'Fill', 'Density', 'Cover', 'Scale', 'CloudDetail', 'BankLight', 'CloudTint', 'Gaps']
+        const names = ['Resolution', 'Reveal', 'Rain', 'Count', 'CloudPlacement', 'Wind', 'RearBank', 'Fill', 'Density', 'Cover', 'Scale', 'CloudDetail', 'BankLight', 'CloudTint', 'Gaps']
         const uniforms = Object.fromEntries([...names, ...packed].map(name =>
             [name, gl.getUniformLocation(program, 'u' + name + (packed.includes(name) ? '[0]' : ''))]))
         const radians = Math.PI / 180
@@ -580,6 +598,7 @@ export function AuroraBackground({ active, transitionMs }: { active: boolean; tr
             }
             const progress = revealDuration ? Math.min(1, (performance.now() - revealStart) / revealDuration) : 1;
             gl.uniform1f(uniforms.Reveal, progress);
+            gl.uniform2f(uniforms.Rain, scene.rain / 100, rainTime);
             gl.viewport(0, 0, width, height)
             gl.uniform2f(uniforms.Resolution, width, height)
             gl.uniform3f(uniforms.Wind, scene.wind[0], scene.wind[1], scene.gapPhase)
@@ -588,6 +607,7 @@ export function AuroraBackground({ active, transitionMs }: { active: boolean; tr
         }
         function animate(now: number) {
             const dt = paused || previous === null ? 0 : Math.min((now - previous) / 1000, 0.1)
+            if (scene.rain) rainTime += dt;
             previous = now
             scene.layers.forEach((layer, i) => {
                 layer.phase += dt * layer.speed * 0.0048
@@ -639,6 +659,7 @@ export function AuroraBackground({ active, transitionMs }: { active: boolean; tr
         document.addEventListener('visibilitychange', updatePlayback);
 
         return () => {
+            skyRef.current = null;
             setPlaybackActive.current = null;
             cancelAnimationFrame(frame);
             resize.disconnect();
@@ -648,7 +669,7 @@ export function AuroraBackground({ active, transitionMs }: { active: boolean; tr
             gl.deleteBuffer(buffer);
             gl.deleteProgram(program);
         };
-    }, []);
+    }, [sky, skyRef]);
 
     useEffect(() => {
         setPlaybackActive.current?.(active, transitionMs);

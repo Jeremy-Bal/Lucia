@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { API_URL } from '../../api';
 import type { YouTubeVideo } from '../../youtube.types';
 
@@ -17,18 +17,33 @@ interface VideoComment {
     publishedAt: string;
 }
 
-type OpenTrackSection = 'description' | 'comments' | null;
+type OpenTrackSection = 'description' | 'comments';
 
 const compactNumber = new Intl.NumberFormat('fr-FR', { notation: 'compact' });
 const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 
-export function TrackDetails({ video }: { video: YouTubeVideo }) {
+export function TrackDetails({ video, playing, onShare, children }: { video: YouTubeVideo; playing: boolean; onShare: () => void; children: ReactNode }) {
     const [details, setDetails] = useState<VideoDetails | null>(null);
     const [comments, setComments] = useState<Array<VideoComment> | null>(null);
     const [detailsError, setDetailsError] = useState('');
     const [commentsError, setCommentsError] = useState('');
     const [openSection, setOpenSection] = useState<OpenTrackSection>('comments');
     const [failedAvatars, setFailedAvatars] = useState<Set<string>>(() => new Set());
+
+    const favoriteKey = 'lucia.favorite.' + video.id;
+    const [favorite, setFavorite] = useState(() => {
+        try { return Boolean(localStorage.getItem(favoriteKey)); } catch { return false; }
+    });
+    const [favoriteError, setFavoriteError] = useState(false);
+
+    function toggleFavorite() {
+        try {
+            if (favorite) localStorage.removeItem(favoriteKey);
+            else localStorage.setItem(favoriteKey, JSON.stringify(video));
+            setFavorite(!favorite);
+            setFavoriteError(false);
+        } catch { setFavoriteError(true); }
+    }
 
     const showDescription = openSection === 'description';
     const showComments = openSection === 'comments';
@@ -85,53 +100,43 @@ export function TrackDetails({ video }: { video: YouTubeVideo }) {
 
     return (
         <section className="track-details" aria-labelledby="track-details-title">
-            <h2 id="track-details-title">En lecture</h2>
-
             <div className="track-details__summary">
-                {video.thumbnail && <img src={video.thumbnail} alt="" />}
-
-                <div>
-                    <h3>{video.title}</h3>
-                    <p>{video.channel}</p>
-                    {stats && <p className="track-details__stats">{stats}</p>}
-                    {detailsError && <p role="status">{detailsError}</p>}
-
-                    {details?.description && (
-                        <p
-                            id="track-description"
-                            className={`track-details__description${showDescription ? ' track-details__description--expanded' : ''}`}
-                        >
-                            {details.description}
-                        </p>
-                    )}
-
-                    <div className="track-details__actions">
-                        {details?.description && (
-                            <button
-                                type="button"
-                                aria-expanded={showDescription}
-                                aria-controls="track-description"
-                                onClick={() => setOpenSection(showDescription ? null : 'description')}
-                            >
-                                {showDescription ? 'Voir moins' : 'Voir plus'}
-                            </button>
-                        )}
-
-                        <button
-                            type="button"
-                            aria-expanded={showComments}
-                            aria-controls={showComments ? 'track-comments' : undefined}
-                            onClick={() => {
-                                if (!showComments) setCommentsError('');
-                                setOpenSection(showComments ? null : 'comments');
-                            }}
-                        >
-                            Commentaires
-                        </button>
-                    </div>
+                <div className="track-details__status">
+                    {playing && <span className="search-results__equalizer" aria-hidden="true"><i /><i /><i /></span>}
+                    {playing ? 'En lecture' : 'Lecture arrêtée'}
                 </div>
+                <h2 id="track-details-title">{video.title}</h2>
+                <p>{video.channel}</p>
+                <div className="track-details__stats">
+                    <span>{stats}</span>
+                    <button type="button" aria-label="Favori sur cet appareil" title="Favori sur cet appareil" aria-pressed={favorite} onClick={toggleFavorite}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}>
+                            <path d="M12 21 3 12C-2 5 7 0 12 6c5-6 14-1 9 6Z" />
+                        </svg>
+                    </button>
+                    <button type="button" aria-label="Partager cette ambiance" title="Partager cette ambiance" onClick={onShare}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+                            <path d="m8 10 8-4M8 14l8 4" /><circle cx="5" cy="12" r="3" /><circle cx="19" cy="5" r="3" /><circle cx="19" cy="19" r="3" />
+                        </svg>
+                    </button>
+                </div>
+                {children}
+                {favoriteError && <p role="status">Enregistrement du favori impossible.</p>}
+                {detailsError && <p role="status">{detailsError}</p>}
             </div>
 
+            <div className="track-details__actions" role="group" aria-label="Informations du morceau">
+                <button type="button" aria-pressed={showDescription} onClick={() => setOpenSection('description')}>Description</button>
+                <button type="button" aria-pressed={showComments} onClick={() => {
+                    if (!showComments) setCommentsError('');
+                    setOpenSection('comments');
+                }}>Commentaires</button>
+            </div>
+            {showDescription && (
+                <p className="track-details__description" tabIndex={0}>
+                    {details ? details.description || 'Aucune description.' : detailsError || 'Chargement…'}
+                </p>
+            )}
             {showComments && (
                 <div className="track-details__comments" id="track-comments" role="region" aria-label="Commentaires YouTube" tabIndex={0}>
                     {commentsError && <p role="status">{commentsError}</p>}

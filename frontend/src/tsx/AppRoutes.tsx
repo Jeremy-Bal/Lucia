@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Navigate,
   Route,
@@ -12,13 +12,17 @@ import { AuroraBackground } from './Components/AuroraBackground';
 import { Home } from './Page/Home';
 import { ListeningRoom } from './Page/ListeningRoom';
 import { SearchForm } from './Components/SearchForm';
+import type { Scene } from '../auroraSettings';
 import { featured } from '../community';
 
 const TRANSITION_MS = 2000;
 
 export function AppRoutes() {
+  const skyRef = useRef<Scene | null>(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const sky = searchParams.get('sky');
+  const sharedId = searchParams.get('track') ?? '';
   const isListeningRoom = useMatch('/ecoute') !== null;
   const [visibleRoom, setVisibleRoom] = useState(isListeningRoom);
   const [revealingPage, setRevealingPage] = useState(false);
@@ -48,7 +52,8 @@ export function AppRoutes() {
     const query = value.trim();
     if (!query) return;
 
-    const params = new URLSearchParams({ q: query });
+    const params = new URLSearchParams(isListeningRoom ? searchParams : undefined);
+    params.set('q', query);
     if (scene) params.set('scene', scene.id);
 
     navigate({
@@ -67,7 +72,7 @@ export function AppRoutes() {
 
   return (
     <div className={`app${isListeningRoom ? ' app--listening' : ''}${revealingPage ? ' app--revealing' : ''}`}>
-      <AuroraBackground active={isListeningRoom || transitioning || revealingPage} transitionMs={transitioning ? TRANSITION_MS : 0} />
+      <AuroraBackground key={sky} sky={sky} skyRef={skyRef} active={isListeningRoom || transitioning || revealingPage} transitionMs={transitioning ? TRANSITION_MS : 0} />
       {!transitioning && (
         <div className="app__page" onAnimationEnd={event => {
           if (event.target === event.currentTarget && event.animationName === 'page-appear') {
@@ -77,7 +82,7 @@ export function AppRoutes() {
           <Routes>
             <Route element={<App headerSearch={isListeningRoom ? searchForm : undefined} />}>
               <Route index element={<Home search={searchForm} onOpenScene={id => navigate(`/ecoute?${new URLSearchParams({ scene: id })}`)} />} />
-              <Route path="ecoute" element={<ListeningRoom key={scene?.id ?? 'search'} term={term} scene={scene} />} />
+              <Route path="ecoute" element={<ListeningRoom key={JSON.stringify([scene?.id, sharedId])} getSky={() => skyRef.current} term={term} scene={scene} />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

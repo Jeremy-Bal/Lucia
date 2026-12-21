@@ -2,82 +2,98 @@
 
 .track-details {
     display: grid;
-    gap: 1.25rem;
     min-width: 0;
-    padding: 0.25rem clamp(0.5rem, 1.4vw, 1.5rem) 1rem;
+    padding: 0 clamp(0.875rem, 1.4vw, 1.5rem) 0.375rem;
     overflow-wrap: anywhere;
+    color: v.$room-secondary;
 
     h2 {
-        font-size: clamp(1.25rem, 1.9vw, 1.75rem);
-        font-weight: 600;
+        font-size: clamp(1.125rem, 1.35vw, 1.4rem);
+        line-height: 1.25;
+        margin: 0.5rem 0 0.25rem;
+        color: v.$text;
     }
 
-    &__summary {
+    &__status {
         display: flex;
-        align-items: flex-start;
-        gap: 1rem;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.725rem;
+        letter-spacing: 0.12em;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--room-accent);
 
-        > img {
-            flex: 0 0 auto;
-            width: clamp(3.75rem, 7vw, 7rem);
-            aspect-ratio: 1;
-            border-radius: 0.75rem;
-            object-fit: cover;
-        }
-
-        > div {
-            min-width: 0;
-        }
-
-        h3 {
-            font-size: 1.125rem;
-            line-height: 1.25;
+        .search-results__equalizer {
+            position: static;
+            padding: 0;
+            background: none;
         }
     }
 
-    &__stats,
-    &__description {
-        margin-top: 0.5rem;
-        color: #e3c9b5;
-        font-size: 0.875rem;
+    button {
+        border: 0;
+        background: transparent;
+        padding: 0.375rem;
+        transition: color 160ms, background 160ms;
+
+        &:hover, &[aria-pressed='true'] { color: var(--room-accent); }
+        &:hover { background: v.$room-control-hover; }
     }
 
-    &__description {
-        display: -webkit-box;
-        overflow: hidden;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        white-space: pre-wrap;
+    &__stats {
+        display: flex;
+        align-items: center;
+        margin-block: 0.25rem 0.625rem;
+        font-size: 0.85rem;
 
-        &--expanded {
-            display: block;
+        span { flex: 1; }
+        button {
+            display: grid;
+            place-items: center;
+            width: v.$room-control-size;
+            height: v.$room-control-size;
+            border-radius: 50%;
         }
+
+        svg { display: block; width: v.$room-icon-size; height: v.$room-icon-size; stroke: currentColor; stroke-width: 1.8; }
     }
 
     &__actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem 1rem;
-        margin-top: 0.625rem;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        border-top: 1px solid v.$room-line;
 
         button {
-            padding: 0.125rem 0;
-            border: 0;
-            border-bottom: 1px solid currentColor;
-            background: transparent;
+            padding: 0.625rem 0;
             font-size: 0.875rem;
+            font-weight: 700;
+            border-bottom: 2px solid transparent;
+            color: v.$room-secondary;
 
-            &[aria-expanded='true'] {
+            &[aria-pressed='true'] {
+                border-color: var(--room-accent);
                 color: var(--room-accent);
             }
         }
     }
 
-    &__comments {
-        max-height: min(21rem, 45svh);
-        padding-inline-end: 0.75rem;
+    &__description, &__comments {
+        max-height: min(25rem, 45svh);
+        padding: 1.25rem 0.375rem 1.25rem 0;
         overflow-y: auto;
         scrollbar-width: thin;
+        scrollbar-color: v.$border transparent;
+        mask-image: linear-gradient(transparent, black 1rem, black calc(100% - 1rem), transparent);
+        font-size: 0.875rem;
+        color: v.$text;
+    }
+
+    &__description { white-space: pre-wrap; }
+
+    &__comments {
+        small, time { color: v.$room-secondary; }
+        p { margin-top: 0.25rem; color: #e1e6eb; }
 
         ul {
             display: grid;
@@ -89,7 +105,7 @@
 
         li {
             display: grid;
-            grid-template-columns: 2.75rem minmax(0, 1fr);
+            grid-template-columns: 2rem minmax(0, 1fr);
             gap: 0.75rem;
             font-size: 0.875rem;
         }
@@ -97,7 +113,7 @@
         time {
             display: inline-block;
             margin-inline-start: 0.375rem;
-            color: v.$text-muted;
+            color: v.$room-secondary;
             font-size: 0.75rem;
         }
 
@@ -107,8 +123,8 @@
     }
 
     &__avatar {
-        width: 2.75rem;
-        height: 2.75rem;
+        width: 2rem;
+        height: 2rem;
         border-radius: 50%;
         object-fit: cover;
 

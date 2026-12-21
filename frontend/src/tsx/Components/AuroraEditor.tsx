@@ -84,6 +84,16 @@ export function AuroraEditor({ editor, visible }: { editor: SkyEditor; visible: 
     return <details className="sky-editor" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
         <summary>Réglages du ciel</summary>
         <div className="sky-editor__body">
+            <fieldset>
+                <legend>Ambiance du ciel</legend>
+                <label>Pluie
+                    <input type="range" min="0" max="100" value={scene.rain} onChange={event => {
+                        scene.rain = event.target.valueAsNumber;
+                        commit();
+                    }} />
+                    <output>{scene.rain} %</output>
+                </label>
+            </fieldset>
             <div className="sky-editor__actions">
                 <button aria-pressed={!cloud} onClick={() => setCloud(false)}>Aurores</button>
                 <button aria-pressed={cloud} onClick={() => setCloud(true)}>Nuages</button>

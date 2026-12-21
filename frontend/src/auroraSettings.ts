@@ -67,6 +67,7 @@ const sceneCloud = {
 export function initialScene(limit: number) {
   return {
     version: 2,
+    rain: 5,
     layers: sceneAuroras.slice(0, limit).map(layer => ({ ...layer })),
     cloud: { ...sceneCloud },
     wind: [-19.032098400553725, -56.282110673945645],
@@ -98,5 +99,7 @@ export function readScene(json: string, limit: number): Scene {
   if (data.version === 1 && cloud.tint.toLowerCase() === '#81737d') cloud.tint = defaultCloud.tint
   const gapPhase = data.gapPhase ?? 0
   if (!Number.isFinite(gapPhase)) throw Error('Phase des éclaircies invalide.')
-  return { version: 2, layers, cloud, wind: data.wind, gapPhase }
+  const rain = data.rain ?? 0
+  if (!Number.isFinite(rain) || rain < 0 || rain > 100) throw Error('Météo invalide.')
+  return { version: 2, rain, layers, cloud, wind: data.wind, gapPhase }
 }

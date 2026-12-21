@@ -2,23 +2,32 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { YouTubePlayer } from 'react-youtube';
 import YouTube from 'react-youtube';
 import type { CommunityTrack } from '../../community';
+import { useSearchParams } from 'react-router';
+import { RoomTools } from '../Components/RoomTools';
+import type { Scene } from '../../auroraSettings';
 import { SearchResults } from '../Components/SearchResults';
 import { TrackDetails } from '../Components/TrackDetails';
 import type { YouTubeVideo } from '../../youtube.types';
 
 interface ListeningRoomProps {
+    getSky: () => Scene | null;
     term: string;
     scene?: CommunityTrack | undefined;
 }
 
 interface SavedTrack {
+    sourceId?: string;
     term: string;
     sceneId: string | null;
     video: YouTubeVideo | null;
     position?: number;
+    playing?: boolean;
+    queue?: Array<YouTubeVideo>;
+    queueOpen?: boolean;
 }
 
 const savedTrackKey = 'lucia.listening.track';
+const savedAudioKey = 'lucia.listening.audio';
 
 const playerOptions = {
     width: '100%',
@@ -38,33 +47,73 @@ function formatTime(seconds: number): string {
     return `${minutes}:${remainingSeconds}`;
 }
 
+const transportShape = (
+    <g fill="currentColor" stroke="none">
+        <rect width="24" height="24" />
+        <rect width="24" height="24" />
+    </g>
+);
+
+const skipShape = (
+    <g fill="currentColor" stroke="none">
+        <path d="M3 4v16l14-8z" />
+        <path d="M3 4v16l14-8z" opacity="0" />
+        <rect x="18.5" y="4" width="2.5" height="16" />
+    </g>
+);
+
 const playbackIcons = {
     shuffle: (
-        <path d="M2 6h3c5.5 0 7.5 12 13 12h4m-3-3 3 3-3 3M2 18h3c2.4 0 4.1-2.2 5.7-5m2.6-4C15 6.7 16 6 18 6h4m-3-3 3 3-3 3" />
+        <>
+            <path pathLength="1" d="M2 6h3c5.5 0 7.5 12 13 12h4" />
+            <path pathLength="1" d="M2 18h3c5.5 0 7.5-12 13-12h4" />
+            <path d="M19 15l3 3-3 3M19 3l3 3-3 3" />
+        </>
     ),
-    previous: (
-        <path fill="currentColor" stroke="none" d="M3 4h2.5v16H3zM20 4v16L6 12z" />
-    ),
-    play: (
-        <path fill="currentColor" stroke="none" d="M7 3.5v17L21 12z" />
-    ),
-    pause: (
-        <path fill="currentColor" stroke="none" d="M5 3.5h5v17H5zM15 3.5h5v17h-5z" />
-    ),
-    next: (
-        <path fill="currentColor" stroke="none" d="M3 4v16l14-8zM18.5 4H21v16h-2.5z" />
-    ),
+    previous: <g transform="translate(24 0) scale(-1 1)">{skipShape}</g>,
+    play: transportShape,
+    pause: transportShape,
+    next: skipShape,
     repeat: (
-        <path d="M2 12V9a4 4 0 0 1 4-4h15m-3-3 3 3-3 3m4 4v3a4 4 0 0 1-4 4H3m3-3-3 3 3 3" />
+        <>
+            <path pathLength="1" d="M2 12V9a4 4 0 0 1 4-4h15" />
+            <path pathLength="1" d="M22 12v3a4 4 0 0 1-4 4H3" />
+            <path d="M18 2l3 3-3 3M6 16l-3 3 3 3" />
+        </>
     ),
     volume: (
-        <path d="M2 9h4l5-4v14l-5-4H2zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+        <>
+            <path d="M2 9h4l5-4v14l-5-4H2z" />
+            <path d="M15 8a6 6 0 0 1 0 8" />
+            <path d="M18 5a10 10 0 0 1 0 14" />
+        </>
     ),
     muted: (
-        <path d="M2 9h4l5-4v14l-5-4H2zM15 9l6 6m0-6-6 6" />
+        <>
+            <path d="M2 9h4l5-4v14l-5-4H2z" />
+            <path pathLength="1" d="M15 9l6 6" />
+            <path pathLength="1" d="M21 9l-6 6" />
+        </>
     ),
     queue: (
-        <path d="M2 4h20M2 11h11M2 18h11m3-10v11l7-5.5z" />
+        <>
+            <path d="M2 4h20" />
+            <path d="M2 11h11" />
+            <path d="M2 18h11" />
+            <path d="M16 8v11l7-5.5z" />
+        </>
+    ),
+    fullscreen: (
+        <>
+            <path d="M9 9 4 4m0 7V4h7" />
+            <path d="m15 15 5 5m0-7v7h-7" />
+        </>
+    ),
+    exitFullscreen: (
+        <>
+            <path d="m4 4 5 5M3 9h6V3" />
+            <path d="m20 20-5-5m6 0h-6v6" />
+        </>
     )
 };
 
@@ -72,6 +121,7 @@ function PlaybackIcon({ name }: { name: keyof typeof playbackIcons }) {
     return (
         <svg
             className="playback-bar__icon"
+            data-icon={name}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -86,16 +136,41 @@ function PlaybackIcon({ name }: { name: keyof typeof playbackIcons }) {
     );
 }
 
-export function ListeningRoom({ term, scene }: ListeningRoomProps) {
+export function ListeningRoom({ term, scene, getSky }: ListeningRoomProps) {
     const playerRef = useRef<YouTubePlayer | null>(null);
     const roomRef = useRef<HTMLElement>(null);
     const sceneId = scene?.id ?? null;
+
+    const [params] = useSearchParams();
+    const sharedId = params.get('track') ?? '';
+    const shared = /^[a-zA-Z0-9_-]{11}$/.test(sharedId);
+    const [shareUrl, setShareUrl] = useState('');
+    const [copied, setCopied] = useState(false);
+    const fade = useRef(1);
+    const [preview, setPreview] = useState<number | null>(null);
+
+    function shareRoom() {
+        if (!activeVideo) return;
+        const values = new URLSearchParams({
+            track: activeVideo.id,
+            title: activeVideo.title,
+            channel: activeVideo.channel
+        });
+        if (sceneId) values.set('scene', sceneId);
+        const sky = getSky();
+        if (sky) values.set('sky', JSON.stringify(sky));
+        const link = new URL(window.location.pathname, window.location.origin);
+        link.hash = '/ecoute?' + values.toString();
+        setCopied(false);
+        setShareUrl(link.href);
+        navigator.clipboard?.writeText(link.href).then(() => setCopied(true)).catch(() => setCopied(false));
+    }
 
     const [savedTrack] = useState<SavedTrack | null>(() => {
         try {
             const stored = sessionStorage.getItem(savedTrackKey);
             const saved: SavedTrack | null = stored ? JSON.parse(stored) : null;
-            if (saved?.term === term && saved.sceneId === sceneId) {
+            if ((saved?.sourceId ?? '') === sharedId && saved?.term === term && saved.sceneId === sceneId) {
                 const video = saved.video;
                 if (video === null || (typeof video?.id === 'string' && typeof video.title === 'string' && typeof video.channel === 'string')) {
                     return saved;
@@ -107,6 +182,11 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
 
     const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(() => {
         if (savedTrack) return savedTrack.video;
+        if (shared) return {
+            id: sharedId,
+            title: params.get('title')?.slice(0, 150) || 'Morceau partagé',
+            channel: params.get('channel')?.slice(0, 100) || 'YouTube'
+        };
         return scene ? {
             id: scene.videoId,
             title: scene.title,
@@ -116,19 +196,36 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     });
     const [initialVideoId, setInitialVideoId] = useState<string | undefined>(activeVideo?.id);
     const requestedVideoId = useRef<string | null>(activeVideo?.id ?? null);
-    const [queue, setQueue] = useState<Array<YouTubeVideo>>([]);
+    const [queue, setQueue] = useState<Array<YouTubeVideo>>(() => {
+        return Array.isArray(savedTrack?.queue)
+            ? savedTrack.queue.filter(video => video && typeof video.id === 'string' && typeof video.title === 'string' && typeof video.channel === 'string' && video.id !== activeVideo?.id)
+            : [];
+    });
     const [history, setHistory] = useState<Array<YouTubeVideo>>([]);
     const [unavailable, setUnavailable] = useState<Set<string>>(() => new Set());
     const [playing, setPlaying] = useState(false);
+    const [resumePlaying, setResumePlaying] = useState(() => Boolean(activeVideo) && savedTrack?.playing !== false);
     const [progress, setProgress] = useState(() => {
         const position = savedTrack?.position;
         return savedTrack?.video && typeof position === 'number' && Number.isFinite(position) && position > 0 ? position : 0;
     });
     const [duration, setDuration] = useState(0);
-    const [volume, setVolume] = useState(70);
-    const [muted, setMuted] = useState(false);
+    const [{ volume, muted }, setAudio] = useState(() => {
+        try {
+            const stored = localStorage.getItem(savedAudioKey);
+            const saved = stored ? JSON.parse(stored) : null;
+
+            return {
+                volume: typeof saved?.volume === 'number' && saved.volume > 0 && saved.volume <= 100 ? saved.volume : 70,
+                muted: saved?.muted === true
+            };
+        } catch {
+            return { volume: 70, muted: false };
+        }
+    });
     const [playerError, setPlayerError] = useState('');
-    const [queueOpen, setQueueOpen] = useState(false);
+    const [queueOpen, setQueueOpen] = useState(savedTrack?.queueOpen === true);
+    const [fullscreen, setFullscreen] = useState(false);
     const [shuffle, setShuffle] = useState(false);
     const [repeat, setRepeat] = useState(false);
 
@@ -136,11 +233,20 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     const effectiveVolume = muted ? 0 : volume;
 
     useEffect(() => {
-        const saved: SavedTrack = { term, sceneId, video: activeVideo, position: progress };
+        function updateFullscreen() {
+            setFullscreen(document.fullscreenElement === roomRef.current);
+        }
+
+        document.addEventListener('fullscreenchange', updateFullscreen);
+        return () => document.removeEventListener('fullscreenchange', updateFullscreen);
+    }, []);
+
+    useEffect(() => {
+        const saved: SavedTrack = { term, sceneId, sourceId: sharedId, video: activeVideo, position: progress, playing: resumePlaying, queue, queueOpen };
         try {
             sessionStorage.setItem(savedTrackKey, JSON.stringify(saved));
         } catch { /* La sauvegarde du morceau est facultative. */ }
-    }, [activeVideo, sceneId, term, progress]);
+    }, [activeVideo, sceneId, term, progress, sharedId, resumePlaying, queue, queueOpen]);
 
     useEffect(() => {
         document.title = activeVideo ? `${activeVideo.title} · Lucia` : 'Lucia';
@@ -180,13 +286,16 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     function changeVideo(video: YouTubeVideo | null) {
         requestedVideoId.current = video?.id ?? null;
 
+        setShareUrl('');
         setActiveVideo(video);
         setPlaying(false);
+        setResumePlaying(Boolean(video));
         setProgress(0);
         setDuration(0);
         setPlayerError('');
 
         if (!video) {
+            fade.current = 1;
             playerRef.current = null;
             setInitialVideoId(undefined);
             return;
@@ -200,6 +309,7 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
         if (unavailable.has(video.id)) return;
 
         if (activeVideo?.id === video.id) {
+            setResumePlaying(true);
             playerRef.current?.playVideo();
             return;
         }
@@ -247,8 +357,10 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
         if (!player) return;
 
         if (playing) {
+            setResumePlaying(false);
             player.pauseVideo();
         } else {
+            setResumePlaying(true);
             player.playVideo();
         }
     }
@@ -259,21 +371,26 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
     }
 
     function changeVolume(value: number) {
+        const audio = { volume: value === 0 ? volume : value, muted: value === 0 };
+        setAudio(audio);
+
+        try {
+            localStorage.setItem(savedAudioKey, JSON.stringify(audio));
+        } catch { /* La lecture reste disponible si le stockage est inaccessible. */ }
+
         if (value === 0) {
-            setMuted(true);
             playerRef.current?.mute();
             return;
         }
 
-        setVolume(value);
-        setMuted(false);
-        playerRef.current?.setVolume(value);
+        playerRef.current?.setVolume(Math.round(value * fade.current));
         playerRef.current?.unMute();
     }
 
     function handlePlayerError(video: YouTubeVideo, code: number) {
         if (code !== 101 && code !== 150 && code !== 100) {
             setPlaying(false);
+            setResumePlaying(false);
             setPlayerError(`Erreur du lecteur YouTube (code ${code}).`);
             return;
         }
@@ -298,22 +415,6 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                 style={scene ? { '--scene-image': `url("${scene.image}")` } as CSSProperties : undefined}
             >
                 <div className="listening-scene__art">
-                    <button
-                        className="listening-scene__fullscreen"
-                        type="button"
-                        aria-label="Basculer en plein écran"
-                        disabled={!document.fullscreenEnabled}
-                        onClick={() => {
-                            const action = document.fullscreenElement
-                                ? document.exitFullscreen()
-                                : roomRef.current?.requestFullscreen();
-
-                            void action?.catch(() => setPlayerError('Le plein écran est indisponible.'));
-                        }}
-                    >
-                        <span aria-hidden="true">⛶</span>
-                    </button>
-
                     {queueOpen && (
                         <section className="listening-queue" id="listening-queue" aria-labelledby="queue-title">
                             <header>
@@ -353,6 +454,22 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                 </div>
 
                 {activeVideo && <div className="playback-bar">
+                    <RoomTools
+                        onFade={factor => {
+                            fade.current = factor;
+                            playerRef.current?.setVolume(Math.round(volume * factor));
+                        }}
+                        onSleep={() => {
+                            const player = playerRef.current;
+                            fade.current = 1;
+                            setPlaying(false);
+                            setResumePlaying(false);
+                            if (player) {
+                                player.pauseVideo();
+                                player.setVolume(volume);
+                            }
+                        }}
+                    />
                     <div className="playback-bar__buttons">
                         <button type="button" aria-label="Lecture aléatoire" aria-pressed={shuffle} onClick={() => setShuffle(!shuffle)}>
                             <PlaybackIcon name="shuffle" />
@@ -394,35 +511,64 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                             min={0}
                             max={100}
                             value={effectiveVolume}
-                            style={{ backgroundSize: `${effectiveVolume}% 4px, 100% 4px` }}
+                            style={{ backgroundSize: `${effectiveVolume}% var(--rail-height), 100% var(--rail-height)` }}
                             onChange={event => changeVolume(Number(event.target.value))}
                         />
                         <button
                             id="listening-queue-toggle"
                             type="button"
-                            aria-label="File d’attente"
+                            aria-label={`File d’attente (${queue.length})`}
                             aria-expanded={queueOpen}
                             aria-controls={queueOpen ? 'listening-queue' : undefined}
                             onClick={() => setQueueOpen(!queueOpen)}
                         >
                             <PlaybackIcon name="queue" />
+                            {queue.length > 0 && <small>{queue.length}</small>}
+                        </button>
+                        <button
+                            className="playback-bar__fullscreen"
+                            data-fullscreen={fullscreen}
+                            type="button"
+                            aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+                            title={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+                            disabled={!document.fullscreenEnabled}
+                            onClick={() => {
+                                const action = document.fullscreenElement
+                                    ? document.exitFullscreen()
+                                    : roomRef.current?.requestFullscreen();
+
+                                void action?.catch(() => setPlayerError('Le plein écran est indisponible.'));
+                            }}
+                        >
+                            <PlaybackIcon name={fullscreen ? 'exitFullscreen' : 'fullscreen'} />
                         </button>
                     </div>
 
                     <div className="playback-bar__timeline">
                         <span>{formatTime(progress)}</span>
-                        <input
-                            type="range"
-                            aria-label="Progression"
-                            aria-valuetext={`${formatTime(progress)} sur ${formatTime(duration)}`}
-                            min={0}
-                            max={duration}
-                            step={1}
-                            value={Math.min(progress, duration)}
-                            style={{ backgroundSize: `${duration > 0 ? Math.min(progress / duration, 1) * 100 : 0}% 4px, 100% 4px` }}
-                            disabled={!activeVideo || duration === 0}
-                            onChange={event => seekTo(Number(event.target.value))}
-                        />
+                        <div className="playback-bar__seek">
+                            {preview !== null && duration > 0 && (
+                                <span aria-hidden="true" style={{ left: `${preview * 100}%` }}>{formatTime(duration * preview)}</span>
+                            )}
+                            <input
+                                type="range"
+                                aria-label="Progression"
+                                onPointerMove={event => {
+                                    const bounds = event.currentTarget.getBoundingClientRect();
+                                    setPreview(Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width)));
+                                }}
+                                onPointerLeave={() => setPreview(null)}
+                                onPointerCancel={() => setPreview(null)}
+                                aria-valuetext={`${formatTime(progress)} sur ${formatTime(duration)}`}
+                                min={0}
+                                max={duration}
+                                step={1}
+                                value={Math.min(progress, duration)}
+                                style={{ backgroundSize: `${duration > 0 ? Math.min(progress / duration, 1) * 100 : 0}% var(--rail-height), 100% var(--rail-height)` }}
+                                disabled={!activeVideo || duration === 0}
+                                onChange={event => seekTo(Number(event.target.value))}
+                            />
+                        </div>
                         <span>{formatTime(duration)}</span>
                     </div>
                 </div>}
@@ -442,11 +588,13 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                             if (!id) return;
 
                             playerRef.current = player;
-                            player.setVolume(volume);
+                            player.setVolume(Math.round(volume * fade.current));
                             if (muted) player.mute();
                             else player.unMute();
 
-                            if (progress > 0) {
+                            if (!resumePlaying) {
+                                player.cueVideoById(id, progress);
+                            } else if (progress > 0) {
                                 player.loadVideoById(id, progress);
                             } else if (id === initialVideoId) {
                                 player.playVideo();
@@ -459,6 +607,8 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
 
                             const id = requestedVideoId.current;
                             setPlaying(data === 1);
+                            if (data === 1) setResumePlaying(true);
+                            if (data === 0 || data === 2) setResumePlaying(false);
                             const [currentTime, totalDuration] = await Promise.all([
                                 player.getCurrentTime(),
                                 player.getDuration()
@@ -473,6 +623,7 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                             if (target !== playerRef.current) return;
 
                             if (repeat) {
+                                setResumePlaying(true);
                                 seekTo(0);
                                 void target.playVideo();
                                 return;
@@ -486,7 +637,14 @@ export function ListeningRoom({ term, scene }: ListeningRoomProps) {
                         }}
                     />
 
-                    <TrackDetails key={activeVideo.id} video={activeVideo} />
+                    <TrackDetails key={activeVideo.id} video={activeVideo} playing={playing} onShare={shareRoom}>
+                        {shareUrl && <div className="share-room">
+                            <label><span role="status">{copied ? 'Lien copié' : 'Lien de partage'}</span>
+                                <input readOnly value={shareUrl} onFocus={event => event.target.select()} />
+                            </label>
+                            <button type="button" aria-label="Fermer le partage" onClick={() => setShareUrl('')}>×</button>
+                        </div>}
+                    </TrackDetails>
                 </aside>
             )}
 
