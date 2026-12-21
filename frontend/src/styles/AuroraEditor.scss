@@ -24,6 +24,25 @@
     &__actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-block: 0.5rem; }
     button, select { background: v.$surface; color: inherit; border: 1px solid v.$border; border-radius: 0.35rem; padding: 0.3rem; }
     button[aria-pressed='true'] { border-color: v.$accent; }
+    &__quality {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.375rem;
+
+        &--renderer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+        button {
+            display: grid;
+            gap: 0.15rem;
+            padding: 0.5rem 0.2rem;
+            transition: background 160ms, border-color 160ms, transform 140ms;
+
+            small { color: v.$text-muted; }
+            &:hover { background: v.$surface-hover; }
+            &:active { transform: scale(0.96); }
+            &[aria-pressed='true'] { background: rgb(255 209 150 / 12%); }
+        }
+    }
     fieldset { margin: 0.65rem 0; min-width: 0; border: 1px solid v.$border; }
     label { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 3.25rem; align-items: center; gap: 0.35rem; margin-block: 0.35rem; }
     input { width: 100%; min-width: 0; accent-color: v.$accent; }

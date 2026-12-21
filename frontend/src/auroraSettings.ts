@@ -1,7 +1,19 @@
 export type Groups = Array<[string, Array<[string, string, number?, number?, string?]>]>;
 export type Scene = ReturnType<typeof initialScene>;
 
-export const storageKey = 'lucia.ciel.v1'
+export const skyQualityKey = 'lucia.ciel.qualite'
+export const cloudRendererKey = 'lucia.ciel.nuages'
+export type CloudRenderer = 'layered' | 'volumetric'
+export const cloudSceneKeys: Record<CloudRenderer, string> = {
+  layered: 'lucia.ciel.layered.v1',
+  volumetric: 'lucia.ciel.volumetric.v1'
+}
+export const skyQualityProfiles = {
+  economy: { fps: 24, scale: 0.5, steps: 18, reuseShadow: true },
+  balanced: { fps: 30, scale: 2 / 3, steps: 24, reuseShadow: false },
+  ultra: { fps: 60, scale: 1, steps: 24, reuseShadow: false }
+} as const
+export type SkyQuality = keyof typeof skyQualityProfiles
 export const defaultAurora = {
   x: 57, y: 20, width: 29, height: 31, angle: 0, curve: 65, intensity: 95,
   color: '#e22343', accent: '#ffac64', speed: 76, wave: 65, pulse: 24, fibres: 68, diffusion: 145
@@ -57,21 +69,33 @@ const sceneAuroras = [
       fibres: 68, diffusion: 145, phase: 243.04283712000762
   }
 ]
-const sceneCloud = {
+const volumetricCloud = {
       rearBank: 69, fill: 100, centralBanks: 1, gapAmount: 57, gapSize: 66, gapLight: 58,
       gapSpeed: 20, lowerReach: 100, lowerGlow: 15, x: 50, y: 14, cover: 24,
       density: 100, scale: 93, detail: 74, relief: 250, leak: 56, reflection: 21,
       opening: 60, tint: '#050f1a', speed: 250, direction: 92
 }
 
-export function initialScene(limit: number) {
+const layeredCloud = {
+  rearBank: 83, fill: 100, centralBanks: 0, gapAmount: 41, gapSize: 44, gapLight: 58,
+  gapSpeed: 20, lowerReach: 100, lowerGlow: 15, x: 50, y: 14, cover: 10,
+  density: 100, scale: 93, detail: 0, relief: 250, leak: 33, reflection: 31,
+  opening: 34, tint: '#050f1a', speed: 250, direction: 92
+}
+const layeredPhases = [480.2969932811721, 348.2858860813673]
+
+export function initialScene(limit: number, renderer: CloudRenderer = 'layered') {
+  const layered = renderer === 'layered'
   return {
     version: 2,
     rain: 5,
-    layers: sceneAuroras.slice(0, limit).map(layer => ({ ...layer })),
-    cloud: { ...sceneCloud },
-    wind: [-19.032098400553725, -56.282110673945645],
-    gapPhase: 3.1076479771753447
+    layers: sceneAuroras.slice(0, limit).map((layer, index) => ({
+      ...layer,
+      phase: layered ? layeredPhases[index] : layer.phase
+    })),
+    cloud: { ...(layered ? layeredCloud : volumetricCloud) },
+    wind: layered ? [-17.21979768993434, -108.1796128479954] : [-19.032098400553725, -56.282110673945645],
+    gapPhase: layered ? 4.452756055883424 : 3.1076479771753447
   }
 }
 function readSettings<T extends object>(defaults: T, source: Record<string, unknown>, groups: Groups): T {

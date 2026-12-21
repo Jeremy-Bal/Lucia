@@ -1,10 +1,14 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { auroraGroups, cloudGroups, defaultAurora, initialScene, readScene, type Scene } from '../../auroraSettings';
+import { auroraGroups, cloudGroups, defaultAurora, initialScene, readScene, skyQualityProfiles, type Scene, type SkyQuality, type CloudRenderer } from '../../auroraSettings';
 
 export interface SkyEditor {
     scene: Scene;
     limit: number;
     canvas: HTMLCanvasElement;
+    quality: SkyQuality;
+    setQuality: (quality: SkyQuality) => void;
+    renderer: CloudRenderer;
+    setRenderer: (renderer: CloudRenderer) => boolean;
     commit: () => void;
     pause: (value: boolean) => void;
 }
@@ -15,6 +19,8 @@ export function AuroraEditor({ editor, visible }: { editor: SkyEditor; visible: 
     const [cloud, setCloud] = useState(false);
     const [index, setIndex] = useState(0);
     const [paused, setPaused] = useState(false);
+    const [quality, setQuality] = useState(editor.quality);
+    const [renderer, setRenderer] = useState(editor.renderer);
     const [error, setError] = useState('');
     const file = useRef<HTMLInputElement>(null);
     const [, refresh] = useReducer((revision: number) => revision + 1, 0);
@@ -85,6 +91,46 @@ export function AuroraEditor({ editor, visible }: { editor: SkyEditor; visible: 
         <summary>Réglages du ciel</summary>
         <div className="sky-editor__body">
             <fieldset>
+                <legend>Qualité graphique</legend>
+                <div className="sky-editor__quality">
+                    {([
+                        ['economy', 'Économie'],
+                        ['balanced', 'Équilibré'],
+                        ['ultra', 'Ultra']
+                    ] as const).map(([value, name]) => (
+                        <button key={value} type="button" aria-pressed={quality === value} onClick={() => {
+                            editor.setQuality(value);
+                            setQuality(value);
+                        }}>
+                            <span>{name}</span>
+                            <small>{Math.round(skyQualityProfiles[value].scale * 100)} % · {skyQualityProfiles[value].fps} FPS</small>
+                        </button>
+                    ))}
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Rendu des nuages</legend>
+                <div className="sky-editor__quality sky-editor__quality--renderer">
+                    {([
+                        ['layered', '2,5D', 'Optimisé'],
+                        ['volumetric', 'Volumétrique', 'Original']
+                    ] as const).map(([value, name, description]) => (
+                        <button key={value} type="button" aria-pressed={renderer === value} onClick={() => {
+                            if (editor.setRenderer(value)) {
+                                setRenderer(value);
+                                setIndex(0);
+                                setError('');
+                            } else {
+                                setError('Impossible de charger ce rendu sur ce navigateur.');
+                            }
+                        }}>
+                            <span>{name}</span>
+                            <small>{description}</small>
+                        </button>
+                    ))}
+                </div>
+            </fieldset>
+            <fieldset>
                 <legend>Ambiance du ciel</legend>
                 <label>Pluie
                     <input type="range" min="0" max="100" value={scene.rain} onChange={event => {
@@ -129,7 +175,7 @@ export function AuroraEditor({ editor, visible }: { editor: SkyEditor; visible: 
                 <button onClick={save}>Exporter</button>
                 <button onClick={() => file.current?.click()}>Importer</button>
                 <button onClick={() => {
-                    if (window.confirm('Rétablir les réglages du ciel par défaut ?')) replaceScene(initialScene(limit));
+                    if (window.confirm('Rétablir les réglages par défaut de ce rendu ?')) replaceScene(initialScene(limit, renderer));
                 }}>Réglages par défaut</button>
                 <input ref={file} type="file" accept=".json,application/json" hidden onChange={async event => {
                     const selected = event.target.files?.[0];
